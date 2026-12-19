@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <title>Simas Baiturrahman</title>
-<meta name="claude:search" content="Simas Baiturrahman adalah aplikasi sistem informasi masjid untuk pengurus: mencatat kas dan infaq, laporan bulanan yang bisa dicetak atau dijadikan Word, teks pengumuman Jum’at, jadwal khotib bergilir, dan pengingat khotib lewat WhatsApp. Tampilan ramah HP dengan pilihan tema warna.">
+<meta name="claude:search" content="Simas Baiturrahman adalah aplikasi sistem informasi masjid untuk pengurus: mencatat kas dan infaq, laporan bulanan yang bisa dicetak atau dijadikan Word, teks pengumuman Jum’at, jadwal khotib per Jum’at, dan pengingat khotib lewat WhatsApp. Tampilan ramah HP dengan pilihan tema warna.">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <link rel="manifest" href="manifest.json">
 <link rel="icon" type="image/png" sizes="192x192" href="icon-192.png">
@@ -123,7 +123,7 @@ function copy(txt){if(navigator.clipboard&&navigator.clipboard.writeText){naviga
 
 /* khotib */
 function getList(y){var i,l;for(i=y;i>=y-15;i--){l=db.ust[i];if(l&&l.length)return l}for(i=y+1;i<=y+5;i++){l=db.ust[i];if(l&&l.length)return l}return[]}
-function autoUst(ds){var y=parse(ds).getFullYear(),l=getList(y);if(!l.length)return"";var f=new Date(y,0,1);while(f.getDay()!==5)f.setDate(f.getDate()+1);var i=Math.round((parse(ds)-f)/(7*864e5)),n=l.length;return l[((i%n)+n)%n]}
+function autoUst(ds){return""}
 function ustFor(ds){return db.ov[ds]||autoUst(ds)}
 
 /* header */
@@ -224,7 +224,7 @@ return"=======\n1. Saldo kas masjid minggu lalu : "+rp(saldoL)+"\n2. Perolehan i
 function vAnn0(){var t=annText();
 $("main").innerHTML='<div class="card"><h2>Pengumuman sebelum Jum’atan</h2><label>Tanggal Jum’at</label><input type="date" id="ad" value="'+annDate+'" onchange="annDate=this.value||annDate;vAnn()">'+
 '<label>Khotib & imam Jum’at ini</label><input id="au" value="'+esc(ustFor(annDate))+'" placeholder="Nama ustadz" onchange="setOv(this.value)">'+
-'<p class="hint">Otomatis dari jadwal bergilir di menu Pengaturan. Ubah di sini bila ada pengganti, lalu teks diperbarui.</p>'+
+'<p class="hint">Diambil dari jadwal per Jum’at di menu Pengaturan. Kalau belum dipilih, ketik nama ustadz di sini.</p>'+
 '<label>Teks pengumuman (bisa diedit)</label><textarea id="at" style="min-height:210px;font-weight:600">'+esc(t)+'</textarea>'+
 '<div class="btns"><button class="btn" onclick="copy($(\'at\').value)">📋 Salin</button><a class="btn alt" id="wa" target="_blank" rel="noopener" href="#" onclick="this.href=\'https://wa.me/?text=\'+encodeURIComponent($(\'at\').value)">💬 WhatsApp</a></div></div>'}
 var DEF_TPL="Assalamu'alaykum, *{nama}* _hafidzakallahu_\n\nAfwan menganggu waktu ustadz.\nMewakili takmir *Masjid Baiturrohman Tegalmojo* mengingatkan bahwa *{tanggal}* jadwal ustadz mengisi khutbah di masjid kami. \n\n_Jazaakallahu khayran_ 🙏\n\nBerikut Map Masjid kami Ust. Masjid Baiturrahman Tegalmojo\n(0274) 7892516\nhttps://maps.app.goo.gl/8PS8ryMdGapeZV226 ";
@@ -244,7 +244,7 @@ var link="https://wa.me/"+hp+"?text="+encodeURIComponent(msg);
 return'<div class="card"><h2>Pengingat khotib via WhatsApp</h2>'+
 '<label>Jum’at yang diingatkan</label><input type="date" value="'+remDate+'" onchange="setRemDate(this.value||remDate)">'+
 '<div class="chips">'+fr.map(function(d){var u=(ustFor(d)||"-").split(",")[0];return'<button class="chip" data-d="'+d+'" onclick="setRemDate(this.dataset.d)">'+sdate(d)+" · "+esc(u)+"</button>"}).join("")+"</div>"+
-'<label>Ustadz</label><select onchange="remName=this.value;vAnn()">'+(names.length?names.map(function(x){return"<option"+(x===n?" selected":"")+' value="'+esc(x)+'">'+esc(x)+"</option>"}).join(""):"<option>(daftar ustadz masih kosong)</option>")+"</select>"+
+'<label>Ustadz</label><select onchange="remName=this.value;vAnn()"><option value=""'+(n?"":" selected")+'>— pilih ustadz —</option>'+(names.length?names.map(function(x){return"<option"+(x===n?" selected":"")+' value="'+esc(x)+'">'+esc(x)+"</option>"}).join(""):"<option>(daftar ustadz masih kosong)</option>")+"</select>"+
 '<label>Pratinjau pesan</label><div style="background:var(--bg);border:1px solid var(--line);border-radius:12px;padding:12px;word-break:break-word">'+wa2html(msg)+"</div>"+
 (hp?"":'<p class="hint">Nomor WhatsApp ustadz ini belum diisi di Pengaturan. Tombol akan membuka WhatsApp tanpa tujuan, lalu pilih kontaknya sendiri.</p>')+
 '<div class="btns"><a class="btn" target="_blank" rel="noopener" href="'+link+'">💬 Kirim ke WhatsApp</a><button class="btn alt" onclick="copy(remMsg())">📋 Salin pesan</button></div></div>'}
@@ -266,7 +266,6 @@ $("main").innerHTML=temaCard()+'<div class="card"><h2>Identitas masjid</h2><labe
 '<label>Saldo awal pembukuan (Rp)</label><input inputmode="numeric" oninput="fmtA(this)" value="'+(db.open?num(db.open):"")+'" placeholder="0" onchange="db.open=+this.value.replace(/\\D/g,\'\');save();toast(\'Saldo awal disimpan\')"><p class="hint">Saldo sebelum catatan pertama, misalnya sisa saldo April 2026.</p></div>'+
 '<div class="card"><h2>Jadwal khotib</h2><div class="yr"><button onclick="yrStep(-1)" aria-label="Tahun sebelumnya">‹</button><b>'+Y+'</b><button onclick="yrStep(1)" aria-label="Tahun berikutnya">›</button></div>'+ustPanel()+
 '<p class="hint">'+(db.ust[Y]&&db.ust[Y].length?"Daftar khusus tahun "+Y+".":"Tahun "+Y+" memakai daftar tahun sebelumnya sampai kamu mengubahnya.")+' Tahun baru otomatis lanjut tanpa input ulang.</p>'+
-'<div class="btns"><button class="btn alt" onclick="rotate()">🔄 Geser urutan 1 nama</button></div>'+
 "</div>"+jadwalCard()+
 hpCard()+'<div class="card"><h2>Cadangan data</h2><p class="hint">Data tersimpan di browser HP ini. Kirim cadangan ke Telegram (Pesan Tersimpan) agar aman bila ganti HP. Telegram menyimpannya di cloud, tidak memakan memori HP.</p><textarea id="bk" placeholder="Kode cadangan muncul di sini. Untuk memulihkan, tempel kode lalu tekan Pulihkan."></textarea>'+
 '<div class="btns"><button class="btn" onclick="tgBackup()">✈️ Cadangkan ke Telegram</button><button class="btn alt" onclick="$(\'bk\').value=parts().join(\'\\n\\n\');copy($(\'bk\').value)">Salin kode</button><button class="btn alt" id="rs" onclick="restore()">Pulihkan</button></div><div id="tgp"></div></div>'}
@@ -357,8 +356,8 @@ function jadwalCard(){var m=khM==null?M:khM,l=getList(Y),s='<div class="card"><h
 var d=new Date(Y,m,1),fr=[];while(d.getMonth()===m){if(d.getDay()===5)fr.push(iso(d));d.setDate(d.getDate()+1)}
 s+=fr.map(function(f){var cur=db.ov[f]||"",au=autoUst(f),names=l.slice().sort(az),oth=dir().filter(function(x){return l.indexOf(x)<0&&x!==cur});if(cur&&names.indexOf(cur)<0)names.unshift(cur);
 if(khEd===f)return'<div class="fr"><b>'+sdate(f)+'</b><input placeholder="Tulis nama ustadz" value="'+esc(cur)+'" data-f="'+f+'" onchange="ovF2(this.dataset.f,this.value)"></div>';
-return'<div class="fr"><b>'+sdate(f)+'</b><select data-f="'+f+'" onchange="khPick(this.dataset.f,this.value)"><option value=""'+(cur?"":" selected")+'>Otomatis: '+esc((au||"belum diisi").split(",")[0])+'</option>'+names.map(function(x){return'<option value="'+esc(x)+'"'+(x===cur?" selected":"")+">"+esc(x)+"</option>"}).join("")+(oth.length?'<optgroup label="Ustadz lain tersimpan">'+oth.map(function(x){return'<option value="'+esc(x)+'">'+esc(x)+"</option>"}).join("")+"</optgroup>":"")+'<option value="__w">✎ Tulis nama lain…</option></select></div>'}).join("");
-return s+'<p class="hint">Pilih bulan, lalu pilih ustadz untuk tiap Jum’at. “Otomatis” mengikuti urutan bergilir dari daftar di atas.</p></div>'}
+return'<div class="fr"><b>'+sdate(f)+'</b><select data-f="'+f+'" onchange="khPick(this.dataset.f,this.value)"><option value=""'+(cur?"":" selected")+'>Pilih ustadz</option>'+names.map(function(x){return'<option value="'+esc(x)+'"'+(x===cur?" selected":"")+">"+esc(x)+"</option>"}).join("")+(oth.length?'<optgroup label="Ustadz lain tersimpan">'+oth.map(function(x){return'<option value="'+esc(x)+'">'+esc(x)+"</option>"}).join("")+"</optgroup>":"")+'<option value="__w">✎ Tulis nama lain…</option></select></div>'}).join("");
+return s+'<p class="hint">Pilih bulan, lalu pilih ustadz untuk tiap Jum’at sesuai jadwal yang sudah disepakati. Yang belum dipilih tetap tertulis “Pilih ustadz”.</p></div>'}
 function yrStep(d){var n=Y+d;if(n<2020||n>now.getFullYear()+10)return;Y=n;khEd=null;edU=null;delArmU=false;head();vSet()}
 function dir(){var s={};Object.keys(db.ust||{}).forEach(function(y){(db.ust[y]||[]).forEach(function(n){s[n]=1})});Object.keys(db.hp||{}).forEach(function(n){s[n]=1});Object.keys(db.ov||{}).forEach(function(k){if(db.ov[k])s[db.ov[k]]=1});return Object.keys(s).sort(function(a,b){return a.localeCompare(b,"id")})}
 function addDirSel(){var l=getList(Y),o=dir().filter(function(x){return l.indexOf(x)<0});if(!o.length)return"";
@@ -368,9 +367,9 @@ var edU=null,delArmU=false;
 function usedElsewhere(n){var u=false;Object.keys(db.ust||{}).forEach(function(y){if(+y!==Y&&(db.ust[y]||[]).indexOf(n)>=0)u=true});Object.keys(db.ov||{}).forEach(function(k){if(db.ov[k]===n)u=true});return u}
 function ustPanel(){var l=getList(Y),sh=l.map(function(n,i){return(i+1)+". "+n.split(",")[0]}).join(" · ");
 var s='<label>Tambah ustadz</label><input id="an" list="dl" autocomplete="off" placeholder="Nama ustadz (lengkap dengan gelar)" oninput="anFill(this.value)"><datalist id="dl">'+dir().map(function(x){return'<option value="'+esc(x)+'">'}).join("")+'</datalist><input id="ah" type="tel" inputmode="tel" placeholder="Nomor WhatsApp (08… atau +62…)" style="margin-top:8px"><div class="btns"><button class="btn" onclick="addU()">＋ Tambah dan simpan</button></div>';
-s+='<p class="hint">'+(l.length?"Urutan giliran: "+esc(sh)+".":"Belum ada ustadz di daftar tahun ini.")+" Ketik nama yang pernah tersimpan, nomornya terisi otomatis.</p>";
+s+='<p class="hint">'+(l.length?l.length+" ustadz di daftar "+Y+".":"Belum ada ustadz di daftar tahun ini.")+" Ketik nama yang pernah tersimpan, nomornya terisi otomatis.</p>";
 if(l.length){s+='<label>Ubah atau hapus ustadz</label><select onchange="edPick(this.value)"><option value="">— pilih ustadz —</option>'+l.slice().sort(az).map(function(n){return'<option value="'+esc(n)+'"'+(n===edU?" selected":"")+">"+esc(n)+"</option>"}).join("")+"</select>";
-if(edU&&l.indexOf(edU)>=0)s+='<div class="ur" style="display:block"><input id="eun" value="'+esc(edU)+'" placeholder="Nama"><input id="euh" type="tel" inputmode="tel" style="margin-top:8px" value="'+esc((db.hp||{})[edU]||"")+'" placeholder="Nomor WhatsApp"><div class="btns"><button class="btn" onclick="edSave()">Simpan</button><button class="btn alt" onclick="edMove(-1)">↑ Naik</button><button class="btn alt" onclick="edMove(1)">↓ Turun</button><button class="btn red" onclick="edDel()">'+(delArmU?"Yakin hapus?":"Hapus")+"</button></div></div>"}
+if(edU&&l.indexOf(edU)>=0)s+='<div class="ur" style="display:block"><input id="eun" value="'+esc(edU)+'" placeholder="Nama"><input id="euh" type="tel" inputmode="tel" style="margin-top:8px" value="'+esc((db.hp||{})[edU]||"")+'" placeholder="Nomor WhatsApp"><div class="btns"><button class="btn" onclick="edSave()">Simpan</button><button class="btn red" onclick="edDel()">'+(delArmU?"Yakin hapus?":"Hapus")+"</button></div></div>"}
 return s}
 function anFill(v){var t=(db.hp||{})[v],e=$("ah");if(t&&e&&!e.value)e.value=t}
 function nk(s){return String(s).toLowerCase().replace(/[.,]/g," ").replace(/\s+/g," ").trim()}
