@@ -1,7 +1,7 @@
 {
-  "name": "Kas Baiturrahman",
-  "short_name": "Kas Masjid",
-  "description": "Pencatatan kas dan infaq masjid",
+  "name": "Simas Baiturrahman",
+  "short_name": "Simas",
+  "description": "Sistem Informasi Masjid Baiturrahman: kas, pengumuman Jum’at, jadwal khotib, dan pengingat khotib",
   "lang": "id",
   "start_url": "./",
   "scope": "./",
