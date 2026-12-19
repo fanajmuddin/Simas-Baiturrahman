@@ -69,6 +69,7 @@ nav button.on{color:var(--pri);font-weight:700;background:var(--soft)}
 .brand{display:flex;gap:12px;align-items:center}.logo{width:46px;height:46px;border-radius:12px;background:#fff;padding:3px;flex:none;object-fit:contain}
 .ur{display:flex;gap:8px;align-items:center;margin-top:10px;padding:8px;background:var(--bg);border:1px solid var(--line);border-radius:12px}.urn{flex:1;min-width:0;display:flex;flex-direction:column;gap:6px}.urb{display:flex;flex-direction:column;gap:4px}.urb button{width:36px;height:30px;border:0;border-radius:8px;background:var(--soft);color:var(--pri);font-size:15px}
 .mchips{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin:8px 0 4px}.mchips .chip{padding:9px 0;text-align:center}.chip.on{background:var(--pri);color:#fff}.fr select,.fr input{flex:1;min-width:0}
+.yr{display:flex;align-items:center;justify-content:center;gap:16px;margin:2px 0 6px}.yr button{width:42px;height:42px;border:0;border-radius:10px;background:var(--soft);color:var(--pri);font-size:22px}.yr b{font-size:20px}
 #prt{display:none}
 @media print{body>*:not(#prt){display:none!important}#prt{display:block;color:#000;background:#fff}body{background:#fff!important;padding:0!important}@page{size:A4;margin:14mm}}
 </style>
@@ -126,7 +127,7 @@ function autoUst(ds){var y=parse(ds).getFullYear(),l=getList(y);if(!l.length)ret
 function ustFor(ds){return db.ov[ds]||autoUst(ds)}
 
 /* header */
-function years(){var s={};s[now.getFullYear()]=1;s[Y]=1;db.tx.forEach(function(t){s[+t.d.slice(0,4)]=1});return Object.keys(s).map(Number).sort(function(a,b){return b-a})}
+function years(){var s={};s[now.getFullYear()]=1;s[now.getFullYear()+1]=1;s[Y]=1;db.tx.forEach(function(t){s[+t.d.slice(0,4)]=1});return Object.keys(s).map(Number).sort(function(a,b){return b-a})}
 function head(){$("ttl").textContent="Simas Baiturrahman";$("sub").textContent=db.loc?"Sistem Informasi Masjid · "+db.loc:"Sistem Informasi Masjid";
 $("selM").innerHTML=MN.map(function(m,i){return'<option value="'+i+'"'+(i===M?" selected":"")+">"+m+"</option>"}).join("");
 $("selY").innerHTML=years().map(function(y){return'<option'+(y===Y?" selected":"")+">"+y+"</option>"}).join("")}
@@ -237,7 +238,7 @@ function wa2html(s){s=esc(s).replace(/\*(\S(?:[^*\n]*\S)?)\*/g,"<b>$1</b>").repl
 function setRemDate(d){remDate=d;remName=null;vAnn()}
 function remCard(){
 var msg=remMsg(),n=remNm(),hp=phone((db.hp||{})[n]),y=parse(remDate).getFullYear(),names=getList(y).slice();
-if(n&&names.indexOf(n)<0)names.unshift(n);
+dir().forEach(function(x){if(names.indexOf(x)<0)names.push(x)});if(n&&names.indexOf(n)<0)names.unshift(n);
 var fr=[],f=nearFri(addD(TODAY,1));for(var i=0;i<6;i++){fr.push(f);f=addD(f,7)}
 var link="https://wa.me/"+hp+"?text="+encodeURIComponent(msg);
 return'<div class="card"><h2>Pengingat khotib via WhatsApp</h2>'+
@@ -263,7 +264,7 @@ function fridays(){var r=[],d=new Date(Y,M,1);while(d.getMonth()===M){if(d.getDa
 function vSet(){var l=getList(Y);
 $("main").innerHTML=temaCard()+'<div class="card"><h2>Identitas masjid</h2><label>Nama masjid</label><input value="'+esc(db.name)+'" onchange="db.name=this.value||db.name;save();head()"><label>Lokasi</label><input value="'+esc(db.loc)+'" onchange="db.loc=this.value;save();head()"><label>Kota (untuk tanda tangan laporan)</label><input value="'+esc(db.kota==null?"Yogyakarta":db.kota)+'" onchange="db.kota=this.value;save()"><label>Nama bendahara</label><input value="'+esc(db.bend==null?"Muhammad Salim":db.bend)+'" onchange="db.bend=this.value;save()">'+
 '<label>Saldo awal pembukuan (Rp)</label><input inputmode="numeric" oninput="fmtA(this)" value="'+(db.open?num(db.open):"")+'" placeholder="0" onchange="db.open=+this.value.replace(/\\D/g,\'\');save();toast(\'Saldo awal disimpan\')"><p class="hint">Saldo sebelum catatan pertama, misalnya sisa saldo April 2026.</p></div>'+
-'<div class="card"><h2>Jadwal khotib '+Y+'</h2><label>Daftar ustadz dan nomor WhatsApp (urut bergilir tiap Jum’at)</label>'+ustRows()+'<div class="btns"><button class="btn alt" onclick="addUst()">＋ Tambah ustadz</button></div><p class="hint">Isi nomor dengan 08… atau +62…. Nomor hanya tersimpan di browser HP ini dan ikut kode cadangan.</p>'+
+'<div class="card"><h2>Jadwal khotib</h2><div class="yr"><button onclick="yrStep(-1)" aria-label="Tahun sebelumnya">‹</button><b>'+Y+'</b><button onclick="yrStep(1)" aria-label="Tahun berikutnya">›</button></div><label>Daftar ustadz dan nomor WhatsApp (urut bergilir tiap Jum’at)</label>'+ustRows()+addDirSel()+'<div class="btns"><button class="btn alt" onclick="addUst()">＋ Tambah ustadz</button></div><p class="hint">Isi nomor dengan 08… atau +62…. Nomor hanya tersimpan di browser HP ini dan ikut kode cadangan.</p>'+
 '<p class="hint">'+(db.ust[Y]&&db.ust[Y].length?"Daftar khusus tahun "+Y+".":"Tahun "+Y+" memakai daftar tahun sebelumnya sampai kamu mengubahnya.")+' Tahun baru otomatis lanjut tanpa input ulang.</p>'+
 '<div class="btns"><button class="btn alt" onclick="rotate()">🔄 Geser urutan 1 nama</button></div>'+
 "</div>"+jadwalCard()+
@@ -354,10 +355,15 @@ return s+"</div>"}
 var khM=null,khEd=null,uiT=null;
 function jadwalCard(){var m=khM==null?M:khM,l=getList(Y),s='<div class="card"><h2>Jadwal khotib per Jum’at '+Y+'</h2><div class="mchips">'+MN.map(function(n,i){return'<button class="chip'+(i===m?" on":"")+'" data-m="'+i+'" onclick="khSet(+this.dataset.m)">'+n.slice(0,3)+"</button>"}).join("")+"</div>";
 var d=new Date(Y,m,1),fr=[];while(d.getMonth()===m){if(d.getDay()===5)fr.push(iso(d));d.setDate(d.getDate()+1)}
-s+=fr.map(function(f){var cur=db.ov[f]||"",au=autoUst(f),names=l.slice();if(cur&&names.indexOf(cur)<0)names.unshift(cur);
+s+=fr.map(function(f){var cur=db.ov[f]||"",au=autoUst(f),names=l.slice(),oth=dir().filter(function(x){return l.indexOf(x)<0&&x!==cur});if(cur&&names.indexOf(cur)<0)names.unshift(cur);
 if(khEd===f)return'<div class="fr"><b>'+sdate(f)+'</b><input placeholder="Tulis nama ustadz" value="'+esc(cur)+'" data-f="'+f+'" onchange="ovF2(this.dataset.f,this.value)"></div>';
-return'<div class="fr"><b>'+sdate(f)+'</b><select data-f="'+f+'" onchange="khPick(this.dataset.f,this.value)"><option value=""'+(cur?"":" selected")+'>Otomatis: '+esc((au||"belum diisi").split(",")[0])+'</option>'+names.map(function(x){return'<option value="'+esc(x)+'"'+(x===cur?" selected":"")+">"+esc(x)+"</option>"}).join("")+'<option value="__w">✎ Tulis nama lain…</option></select></div>'}).join("");
+return'<div class="fr"><b>'+sdate(f)+'</b><select data-f="'+f+'" onchange="khPick(this.dataset.f,this.value)"><option value=""'+(cur?"":" selected")+'>Otomatis: '+esc((au||"belum diisi").split(",")[0])+'</option>'+names.map(function(x){return'<option value="'+esc(x)+'"'+(x===cur?" selected":"")+">"+esc(x)+"</option>"}).join("")+(oth.length?'<optgroup label="Ustadz lain tersimpan">'+oth.map(function(x){return'<option value="'+esc(x)+'">'+esc(x)+"</option>"}).join("")+"</optgroup>":"")+'<option value="__w">✎ Tulis nama lain…</option></select></div>'}).join("");
 return s+'<p class="hint">Pilih bulan, lalu pilih ustadz untuk tiap Jum’at. “Otomatis” mengikuti urutan bergilir dari daftar di atas.</p></div>'}
+function yrStep(d){var n=Y+d;if(n<2020||n>now.getFullYear()+10)return;Y=n;head();vSet()}
+function dir(){var s={};Object.keys(db.ust||{}).forEach(function(y){(db.ust[y]||[]).forEach(function(n){s[n]=1})});Object.keys(db.hp||{}).forEach(function(n){s[n]=1});Object.keys(db.ov||{}).forEach(function(k){if(db.ov[k])s[db.ov[k]]=1});return Object.keys(s).sort(function(a,b){return a.localeCompare(b,"id")})}
+function addDirSel(){var l=getList(Y),o=dir().filter(function(x){return l.indexOf(x)<0});if(!o.length)return"";
+return'<label>Atau pilih dari ustadz yang sudah tersimpan</label><select onchange="addFromDir(this.value)"><option value="">— pilih ustadz —</option>'+o.map(function(x){var t=(db.hp||{})[x];return'<option value="'+esc(x)+'">'+esc(x)+(t?" · "+esc(t):"")+"</option>"}).join("")+"</select>"}
+function addFromDir(v){if(!v)return;var l=own();if(l.indexOf(v)<0)l.push(v);save();vSet();toast("Ditambahkan, nomornya ikut terisi")}
 function khSet(i){khM=i;vSet()}
 function khPick(f,v){if(v==="__w"){khEd=f;vSet();return}khEd=null;if(v)db.ov[f]=v;else delete db.ov[f];save();vSet()}
 function ovF2(f,v){khEd=null;ovF(f,v)}
