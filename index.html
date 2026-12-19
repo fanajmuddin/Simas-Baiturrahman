@@ -237,7 +237,7 @@ function remMsg(){var n=remNm();return tpl().replace(/\{nama\}/g,function(){retu
 function wa2html(s){s=esc(s).replace(/\*(\S(?:[^*\n]*\S)?)\*/g,"<b>$1</b>").replace(/(^|[\s(>])_(\S(?:[^_\n]*\S)?)_(?=$|[\s.,!?)<])/g,"$1<i>$2</i>");return s.replace(/\n/g,"<br>")}
 function setRemDate(d){remDate=d;remName=null;vAnn()}
 function remCard(){
-var msg=remMsg(),n=remNm(),hp=phone((db.hp||{})[n]),y=parse(remDate).getFullYear(),names=getList(y).slice();
+var msg=remMsg(),n=remNm(),hp=phone((db.hp||{})[n]),y=parse(remDate).getFullYear(),names=getList(y).slice().sort(az);
 dir().forEach(function(x){if(names.indexOf(x)<0)names.push(x)});if(n&&names.indexOf(n)<0)names.unshift(n);
 var fr=[],f=nearFri(addD(TODAY,1));for(var i=0;i<6;i++){fr.push(f);f=addD(f,7)}
 var link="https://wa.me/"+hp+"?text="+encodeURIComponent(msg);
@@ -355,7 +355,7 @@ return s+"</div>"}
 var khM=null,khEd=null,uiT=null,delUst=-1;
 function jadwalCard(){var m=khM==null?M:khM,l=getList(Y),s='<div class="card"><h2>Jadwal khotib per Jum’at '+Y+'</h2><div class="mchips">'+MN.map(function(n,i){return'<button class="chip'+(i===m?" on":"")+'" data-m="'+i+'" onclick="khSet(+this.dataset.m)">'+n.slice(0,3)+"</button>"}).join("")+"</div>";
 var d=new Date(Y,m,1),fr=[];while(d.getMonth()===m){if(d.getDay()===5)fr.push(iso(d));d.setDate(d.getDate()+1)}
-s+=fr.map(function(f){var cur=db.ov[f]||"",au=autoUst(f),names=l.slice(),oth=dir().filter(function(x){return l.indexOf(x)<0&&x!==cur});if(cur&&names.indexOf(cur)<0)names.unshift(cur);
+s+=fr.map(function(f){var cur=db.ov[f]||"",au=autoUst(f),names=l.slice().sort(az),oth=dir().filter(function(x){return l.indexOf(x)<0&&x!==cur});if(cur&&names.indexOf(cur)<0)names.unshift(cur);
 if(khEd===f)return'<div class="fr"><b>'+sdate(f)+'</b><input placeholder="Tulis nama ustadz" value="'+esc(cur)+'" data-f="'+f+'" onchange="ovF2(this.dataset.f,this.value)"></div>';
 return'<div class="fr"><b>'+sdate(f)+'</b><select data-f="'+f+'" onchange="khPick(this.dataset.f,this.value)"><option value=""'+(cur?"":" selected")+'>Otomatis: '+esc((au||"belum diisi").split(",")[0])+'</option>'+names.map(function(x){return'<option value="'+esc(x)+'"'+(x===cur?" selected":"")+">"+esc(x)+"</option>"}).join("")+(oth.length?'<optgroup label="Ustadz lain tersimpan">'+oth.map(function(x){return'<option value="'+esc(x)+'">'+esc(x)+"</option>"}).join("")+"</optgroup>":"")+'<option value="__w">✎ Tulis nama lain…</option></select></div>'}).join("");
 return s+'<p class="hint">Pilih bulan, lalu pilih ustadz untuk tiap Jum’at. “Otomatis” mengikuti urutan bergilir dari daftar di atas.</p></div>'}
@@ -369,16 +369,22 @@ function usedElsewhere(n){var u=false;Object.keys(db.ust||{}).forEach(function(y
 function ustPanel(){var l=getList(Y),sh=l.map(function(n,i){return(i+1)+". "+n.split(",")[0]}).join(" · ");
 var s='<label>Tambah ustadz</label><input id="an" list="dl" autocomplete="off" placeholder="Nama ustadz (lengkap dengan gelar)" oninput="anFill(this.value)"><datalist id="dl">'+dir().map(function(x){return'<option value="'+esc(x)+'">'}).join("")+'</datalist><input id="ah" type="tel" inputmode="tel" placeholder="Nomor WhatsApp (08… atau +62…)" style="margin-top:8px"><div class="btns"><button class="btn" onclick="addU()">＋ Tambah dan simpan</button></div>';
 s+='<p class="hint">'+(l.length?"Urutan giliran: "+esc(sh)+".":"Belum ada ustadz di daftar tahun ini.")+" Ketik nama yang pernah tersimpan, nomornya terisi otomatis.</p>";
-if(l.length){s+='<label>Ubah atau hapus ustadz</label><select onchange="edPick(this.value)"><option value="">— pilih ustadz —</option>'+l.map(function(n){return'<option value="'+esc(n)+'"'+(n===edU?" selected":"")+">"+esc(n)+"</option>"}).join("")+"</select>";
+if(l.length){s+='<label>Ubah atau hapus ustadz</label><select onchange="edPick(this.value)"><option value="">— pilih ustadz —</option>'+l.slice().sort(az).map(function(n){return'<option value="'+esc(n)+'"'+(n===edU?" selected":"")+">"+esc(n)+"</option>"}).join("")+"</select>";
 if(edU&&l.indexOf(edU)>=0)s+='<div class="ur" style="display:block"><input id="eun" value="'+esc(edU)+'" placeholder="Nama"><input id="euh" type="tel" inputmode="tel" style="margin-top:8px" value="'+esc((db.hp||{})[edU]||"")+'" placeholder="Nomor WhatsApp"><div class="btns"><button class="btn" onclick="edSave()">Simpan</button><button class="btn alt" onclick="edMove(-1)">↑ Naik</button><button class="btn alt" onclick="edMove(1)">↓ Turun</button><button class="btn red" onclick="edDel()">'+(delArmU?"Yakin hapus?":"Hapus")+"</button></div></div>"}
 return s}
 function anFill(v){var t=(db.hp||{})[v],e=$("ah");if(t&&e&&!e.value)e.value=t}
-function addU(){var n=$("an").value.trim(),t=$("ah").value.trim();if(!n){toast("Isi nama ustadz dulu");return}
-var l=own(),ada=l.indexOf(n)>=0;db.hp=db.hp||{};if(!ada)l.push(n);if(t)db.hp[n]=t;save();vSet();toast(ada?"Sudah ada, nomor diperbarui":"Tersimpan: "+n.split(",")[0])}
+function nk(s){return String(s).toLowerCase().replace(/[.,]/g," ").replace(/\s+/g," ").trim()}
+function findNm(l,n,skip){var k=nk(n);for(var i=0;i<l.length;i++)if(l[i]!==skip&&nk(l[i])===k)return l[i];return null}
+function az(a,b){return a.localeCompare(b,"id",{sensitivity:"base"})}
+function addU(){var n=$("an").value.trim().replace(/\s+/g," "),t=$("ah").value.trim();if(!n){toast("Isi nama ustadz dulu");return}
+var l=own(),ex=findNm(l,n);db.hp=db.hp||{};
+if(ex){if(t){db.hp[ex]=t;save();vSet();toast("Sudah ada ("+ex.split(",")[0]+"), nomornya diperbarui")}else toast("Sudah ada di daftar: "+ex.split(",")[0]);return}
+var sv=findNm(dir(),n);if(sv)n=sv;
+l.push(n);if(t)db.hp[n]=t;save();vSet();toast("Tersimpan: "+n.split(",")[0])}
 function edPick(v){edU=v||null;delArmU=false;vSet()}
 function edSave(){var old=edU,nm=$("eun").value.trim(),t=$("euh").value.trim();if(!nm){toast("Nama tidak boleh kosong");return}
 var l=own(),i=l.indexOf(old);if(i<0)return;db.hp=db.hp||{};
-if(nm!==old){if(l.indexOf(nm)>=0){toast("Nama itu sudah ada");return}if(db.hp[old]&&!db.hp[nm])db.hp[nm]=db.hp[old];if(!usedElsewhere(old))delete db.hp[old];l[i]=nm;edU=nm}
+if(nm!==old){if(findNm(l,nm,old)){toast("Nama itu sudah ada");return}if(db.hp[old]&&!db.hp[nm])db.hp[nm]=db.hp[old];if(!usedElsewhere(old))delete db.hp[old];l[i]=nm;edU=nm}
 if(t)db.hp[nm]=t;else delete db.hp[nm];save();vSet();toast("Perubahan disimpan")}
 function edMove(d){var l=own(),i=l.indexOf(edU),j=i+d;if(i<0||j<0||j>=l.length)return;var x=l[i];l[i]=l[j];l[j]=x;save();vSet()}
 function edDel(){var l=getList(Y);if(l.indexOf(edU)<0)return;if(!delArmU){delArmU=true;vSet();toast("Ketuk Yakin hapus? sekali lagi");return}
