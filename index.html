@@ -2,13 +2,13 @@
 <html lang="id">
 <head>
 <meta charset="utf-8">
-<title>Kas Baiturrahman</title>
-<meta name="claude:search" content="Aplikasi pencatatan kas dan infaq masjid untuk bendahara. Mencatat pemasukan dan pengeluaran, menampilkan laporan bulanan dengan pilihan tahun dan bulan, membuat teks pengumuman sebelum Jum’at, dan mengatur jadwal khotib bergilir. Tampilan hijau dan emas, cocok di HP.">
+<title>Simas Baiturrahman</title>
+<meta name="claude:search" content="Simas Baiturrahman adalah aplikasi sistem informasi masjid untuk pengurus: mencatat kas dan infaq, laporan bulanan yang bisa dicetak atau dijadikan Word, teks pengumuman Jum’at, jadwal khotib bergilir, dan pengingat khotib lewat WhatsApp. Tampilan ramah HP dengan pilihan tema warna.">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <link rel="manifest" href="manifest.json">
 <link rel="icon" type="image/png" sizes="192x192" href="icon-192.png">
 <link rel="apple-touch-icon" href="icon-192.png">
-<meta name="apple-mobile-web-app-title" content="Kas Masjid">
+<meta name="apple-mobile-web-app-title" content="Simas">
 <meta name="theme-color" content="#0f6b4f">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
@@ -72,7 +72,7 @@ nav button.on{color:var(--pri);font-weight:700;background:var(--soft)}
 </head>
 <body>
 <header>
-  <h1 id="ttl">🕌 Kas Masjid</h1><small id="sub"></small>
+  <h1 id="ttl">🕌 Simas Baiturrahman</h1><small id="sub"></small>
   <div class="bar">
     <button id="pv" aria-label="Bulan sebelumnya">‹</button>
     <select id="selM" aria-label="Bulan"></select>
@@ -121,7 +121,7 @@ function ustFor(ds){return db.ov[ds]||autoUst(ds)}
 
 /* header */
 function years(){var s={};s[now.getFullYear()]=1;s[Y]=1;db.tx.forEach(function(t){s[+t.d.slice(0,4)]=1});return Object.keys(s).map(Number).sort(function(a,b){return b-a})}
-function head(){$("ttl").textContent="🕌 "+db.name;$("sub").textContent=db.loc?"Kas & infaq · "+db.loc:"Kas & infaq";
+function head(){$("ttl").textContent="🕌 Simas Baiturrahman";$("sub").textContent=db.loc?"Sistem Informasi Masjid · "+db.loc:"Sistem Informasi Masjid";
 $("selM").innerHTML=MN.map(function(m,i){return'<option value="'+i+'"'+(i===M?" selected":"")+">"+m+"</option>"}).join("");
 $("selY").innerHTML=years().map(function(y){return'<option'+(y===Y?" selected":"")+">"+y+"</option>"}).join("")}
 $("selM").onchange=function(){M=+this.value;render()};
