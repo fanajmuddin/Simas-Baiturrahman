@@ -68,6 +68,7 @@ nav button.on{color:var(--pri);font-weight:700;background:var(--soft)}
 .sw{display:flex;gap:8px;flex-wrap:wrap}.swb{width:58px;border:0;background:none;color:var(--ink);font:inherit;font-size:12px;text-align:center;padding:0}.swb i{display:block;width:44px;height:44px;border-radius:50%;margin:0 auto 4px;border:3px solid transparent}.swb.on i{border-color:var(--acc);box-shadow:inset 0 0 0 3px var(--card)}.swb.on{font-weight:700}
 .brand{display:flex;gap:12px;align-items:center}.logo{width:46px;height:46px;border-radius:12px;background:#fff;padding:3px;flex:none;object-fit:contain}
 .ur{display:flex;gap:8px;align-items:center;margin-top:10px;padding:8px;background:var(--bg);border:1px solid var(--line);border-radius:12px}.urn{flex:1;min-width:0;display:flex;flex-direction:column;gap:6px}.urb{display:flex;flex-direction:column;gap:4px}.urb button{width:36px;height:30px;border:0;border-radius:8px;background:var(--soft);color:var(--pri);font-size:15px}
+.mchips{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin:8px 0 4px}.mchips .chip{padding:9px 0;text-align:center}.chip.on{background:var(--pri);color:#fff}.fr select,.fr input{flex:1;min-width:0}
 #prt{display:none}
 @media print{body>*:not(#prt){display:none!important}#prt{display:block;color:#000;background:#fff}body{background:#fff!important;padding:0!important}@page{size:A4;margin:14mm}}
 </style>
@@ -107,6 +108,8 @@ var rp=function(n){return (n<0?"-":"")+"Rp "+num(Math.abs(n))};
 var $=function(id){return document.getElementById(id)};
 var TODAY=iso(new Date()),now=new Date();
 var Y=now.getFullYear(),M=now.getMonth(),tab=0,editId=null,delArm=false;
+var UI0=(function(){try{var u=JSON.parse(localStorage.getItem("simas_ui"))||{};u.fresh=!!u.t&&Date.now()-u.t<12*36e5;return u}catch(e){return{}}})();
+if(UI0.fresh){if(UI0.tab>=0&&UI0.tab<=3)tab=UI0.tab;if(UI0.Y>2000&&UI0.Y<2100&&UI0.M>=0&&UI0.M<=11){Y=UI0.Y;M=UI0.M}}
 var draft={k:"in",d:TODAY,c:INF,n:"",a:""};
 var annDate=nearFri(TODAY);
 function nearFri(s){var d=parse(s);while(d.getDay()!==5)d.setDate(d.getDate()+1);return iso(d)}
@@ -134,7 +137,7 @@ $("nx").onclick=function(){M++;if(M>11){M=0;Y++}render()};
 function nav(){var T=[["📊","Laporan"],["✍️","Catat"],["📣","Pengumuman"],["⚙️","Pengaturan"]];
 $("nav").innerHTML=T.map(function(t,i){return'<button class="'+(i===tab?"on":"")+'" onclick="go('+i+')"><i>'+t[0]+"</i>"+t[1]+"</button>"}).join("")}
 function go(i){tab=i;render();window.scrollTo(0,0)}
-function render(){head();nav();[vLap,vCat,vAnn,vSet][tab]()}
+function render(){head();nav();[vLap,vCat,vAnn,vSet][tab]();uiSave()}
 function ym(){return Y+"-"+pad(M+1)}
 
 /* LAPORAN */
@@ -263,7 +266,7 @@ $("main").innerHTML=temaCard()+'<div class="card"><h2>Identitas masjid</h2><labe
 '<div class="card"><h2>Jadwal khotib '+Y+'</h2><label>Daftar ustadz dan nomor WhatsApp (urut bergilir tiap Jum’at)</label>'+ustRows()+'<div class="btns"><button class="btn alt" onclick="addUst()">＋ Tambah ustadz</button></div><p class="hint">Isi nomor dengan 08… atau +62…. Nomor hanya tersimpan di browser HP ini dan ikut kode cadangan.</p>'+
 '<p class="hint">'+(db.ust[Y]&&db.ust[Y].length?"Daftar khusus tahun "+Y+".":"Tahun "+Y+" memakai daftar tahun sebelumnya sampai kamu mengubahnya.")+' Tahun baru otomatis lanjut tanpa input ulang.</p>'+
 '<div class="btns"><button class="btn alt" onclick="rotate()">🔄 Geser urutan 1 nama</button></div>'+
-'<label>Jum’at di '+MN[M]+" "+Y+' (kosongkan = otomatis)</label>'+fridays().map(function(f){return'<div class="fr"><b>'+sdate(f)+'</b><input value="'+esc(db.ov[f]||"")+'" placeholder="'+esc(autoUst(f)||"belum diisi")+'" onchange="ovF(\''+f+"',this.value)\"></div>"}).join("")+"</div>"+
+"</div>"+jadwalCard()+
 hpCard()+'<div class="card"><h2>Cadangan data</h2><p class="hint">Data tersimpan di browser HP ini. Kirim cadangan ke Telegram (Pesan Tersimpan) agar aman bila ganti HP. Telegram menyimpannya di cloud, tidak memakan memori HP.</p><textarea id="bk" placeholder="Kode cadangan muncul di sini. Untuk memulihkan, tempel kode lalu tekan Pulihkan."></textarea>'+
 '<div class="btns"><button class="btn" onclick="tgBackup()">✈️ Cadangkan ke Telegram</button><button class="btn alt" onclick="$(\'bk\').value=parts().join(\'\\n\\n\');copy($(\'bk\').value)">Salin kode</button><button class="btn alt" id="rs" onclick="restore()">Pulihkan</button></div><div id="tgp"></div></div>'}
 function own(){if(!(db.ust[Y]&&db.ust[Y].length))db.ust[Y]=getList(Y).slice();return db.ust[Y]}
@@ -348,11 +351,24 @@ if(!has)s+='<p class="hint" style="margin:0 0 6px">Langkah awal: tempel konfigur
 else if(!ok)s+='<p class="hint" style="margin:0 0 6px">Proyek: '+esc(FB.pid)+'. Masuk dengan akun yang kamu buat di Firebase.</p><label>Email</label><input id="fbe" type="email" autocomplete="username" value="'+esc(FB.email||"")+'"><label>Kata sandi</label><input id="fbp" type="password" autocomplete="current-password"><div class="btns"><button class="btn" onclick="fbIn()">Masuk</button><button class="btn alt" onclick="fbForget()">Ganti proyek</button></div>';
 else s+='<p style="margin:0 0 6px">Masuk sebagai <b>'+esc(FB.email||"")+'</b></p><p class="hint" style="margin:0 0 6px">Status: <span id="sst">'+esc(syncStat||"Belum sinkron")+'</span></p><div class="btns"><button class="btn" onclick="syncNow(true)">☁️ Sinkron sekarang</button><button class="btn alt" onclick="fbOut()">Keluar</button></div><p class="hint">Data tersimpan di perangkat dan di server Google. Tema warna dan mode tampilan tidak ikut disinkronkan. Tetap kirim cadangan ke Telegram sesekali.</p>';
 return s+"</div>"}
+var khM=null,khEd=null,uiT=null;
+function jadwalCard(){var m=khM==null?M:khM,l=getList(Y),s='<div class="card"><h2>Jadwal khotib per Jum’at '+Y+'</h2><div class="mchips">'+MN.map(function(n,i){return'<button class="chip'+(i===m?" on":"")+'" data-m="'+i+'" onclick="khSet(+this.dataset.m)">'+n.slice(0,3)+"</button>"}).join("")+"</div>";
+var d=new Date(Y,m,1),fr=[];while(d.getMonth()===m){if(d.getDay()===5)fr.push(iso(d));d.setDate(d.getDate()+1)}
+s+=fr.map(function(f){var cur=db.ov[f]||"",au=autoUst(f),names=l.slice();if(cur&&names.indexOf(cur)<0)names.unshift(cur);
+if(khEd===f)return'<div class="fr"><b>'+sdate(f)+'</b><input placeholder="Tulis nama ustadz" value="'+esc(cur)+'" data-f="'+f+'" onchange="ovF2(this.dataset.f,this.value)"></div>';
+return'<div class="fr"><b>'+sdate(f)+'</b><select data-f="'+f+'" onchange="khPick(this.dataset.f,this.value)"><option value=""'+(cur?"":" selected")+'>Otomatis: '+esc((au||"belum diisi").split(",")[0])+'</option>'+names.map(function(x){return'<option value="'+esc(x)+'"'+(x===cur?" selected":"")+">"+esc(x)+"</option>"}).join("")+'<option value="__w">✎ Tulis nama lain…</option></select></div>'}).join("");
+return s+'<p class="hint">Pilih bulan, lalu pilih ustadz untuk tiap Jum’at. “Otomatis” mengikuti urutan bergilir dari daftar di atas.</p></div>'}
+function khSet(i){khM=i;vSet()}
+function khPick(f,v){if(v==="__w"){khEd=f;vSet();return}khEd=null;if(v)db.ov[f]=v;else delete db.ov[f];save();vSet()}
+function ovF2(f,v){khEd=null;ovF(f,v)}
+function uiSave(){try{localStorage.setItem("simas_ui",JSON.stringify({tab:tab,Y:Y,M:M,sy:window.pageYOffset||0,t:Date.now()}))}catch(e){}}
+function uiBoot(){addEventListener("scroll",function(){clearTimeout(uiT);uiT=setTimeout(uiSave,250)},{passive:true});document.addEventListener("visibilitychange",function(){if(document.visibilityState==="hidden")uiSave()});addEventListener("pagehide",uiSave);if(UI0.fresh&&UI0.sy)setTimeout(function(){window.scrollTo(0,UI0.sy)},80)}
 var rsArm=false;
 function restore(){var v=$("bk").value.trim();if(!v){toast("Tempel kode dulu");return}if(!rsArm){rsArm=true;$("rs").textContent="Yakin? Tap lagi";setTimeout(function(){rsArm=false;if($("rs"))$("rs").textContent="Pulihkan"},3000);return}
 rsArm=false;try{var o=JSON.parse(unpack(v));if(!Array.isArray(o.tx))throw 0;db=Object.assign({tx:[],open:0,ust:{},ov:{},name:db.name,loc:db.loc},o);save();render();toast("Data dipulihkan ✓")}catch(e){toast("Kode tidak valid")}}
 
 applyTema();render();
+uiBoot();
 setTimeout(function(){if(fbOn())syncNow(false)},500);
 addEventListener("online",function(){syncNow(false)});
 document.addEventListener("visibilitychange",function(){if(document.visibilityState==="visible")syncNow(false)});
