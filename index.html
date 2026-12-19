@@ -66,6 +66,8 @@ nav button.on{color:var(--pri);font-weight:700;background:var(--soft)}
 .toast.show{opacity:1}
 .fr{display:flex;gap:8px;align-items:center;margin-top:8px}.fr b{width:78px;flex:none;font-size:13px}
 .sw{display:flex;gap:8px;flex-wrap:wrap}.swb{width:58px;border:0;background:none;color:var(--ink);font:inherit;font-size:12px;text-align:center;padding:0}.swb i{display:block;width:44px;height:44px;border-radius:50%;margin:0 auto 4px;border:3px solid transparent}.swb.on i{border-color:var(--acc);box-shadow:inset 0 0 0 3px var(--card)}.swb.on{font-weight:700}
+#prt{display:none}
+@media print{body>*:not(#prt){display:none!important}#prt{display:block;color:#000;background:#fff}body{background:#fff!important;padding:0!important}@page{size:A4;margin:14mm}}
 </style>
 </head>
 <body>
@@ -113,7 +115,7 @@ function toast(m){var t=$("toast");t.textContent=m;t.className="toast show";clea
 function copy(txt){if(navigator.clipboard&&navigator.clipboard.writeText){navigator.clipboard.writeText(txt).then(function(){toast("Tersalin ✓")},function(){toast("Tekan lama untuk menyalin")})}else toast("Tekan lama untuk menyalin")}
 
 /* khotib */
-function getList(y){for(var i=y;i>=y-15;i--){var l=db.ust[i];if(l&&l.length)return l}return[]}
+function getList(y){var i,l;for(i=y;i>=y-15;i--){l=db.ust[i];if(l&&l.length)return l}for(i=y+1;i<=y+5;i++){l=db.ust[i];if(l&&l.length)return l}return[]}
 function autoUst(ds){var y=parse(ds).getFullYear(),l=getList(y);if(!l.length)return"";var f=new Date(y,0,1);while(f.getDay()!==5)f.setDate(f.getDate()+1);var i=Math.round((parse(ds)-f)/(7*864e5)),n=l.length;return l[((i%n)+n)%n]}
 function ustFor(ds){return db.ov[ds]||autoUst(ds)}
 
@@ -145,7 +147,37 @@ $("main").innerHTML='<div class="grid"><div class="stat big"><span>Saldo akhir �
 '<div class="card"><h2>Pemasukan</h2>'+(ins.length?ins.map(row).join(""):'<div class="empty">Belum ada pemasukan</div>')+'<div class="tot"><span>Pemasukan</span><span class="in">'+rp(ti)+"</span></div></div>"+
 '<div class="card"><h2>Pengeluaran</h2>'+(outs.length?outs.map(row).join(""):'<div class="empty">Belum ada pengeluaran</div>')+'<div class="tot"><span>Pengeluaran</span><span class="out">'+rp(to)+"</span></div></div>"+
 '<div class="card"><h2>Rekap tahun '+Y+'</h2><div class="row" style="cursor:default"><div class="t">Total pemasukan</div><div class="a in">'+rp(yin)+'</div></div><div class="row" style="cursor:default"><div class="t">Total pengeluaran</div><div class="a out">'+rp(yout)+"</div></div></div>"+
-'<div class="btns"><button class="btn" onclick="copyRep()">📋 Salin laporan</button><button class="btn alt" onclick="go(1)">＋ Catat transaksi</button></div>'}
+'<div class="btns"><button class="btn" onclick="printRep()">🖨️ Cetak / PDF</button><button class="btn alt" onclick="wordRep()">📄 Word</button><button class="btn alt" onclick="copyRep()">📋 Salin laporan</button><button class="btn alt" onclick="go(1)">＋ Catat transaksi</button></div>'}
+function repHTML(){
+var key=ym(),L=sorted().filter(function(t){return t.d.slice(0,7)===key}),
+ins=L.filter(function(t){return t.k==="in"}),outs=L.filter(function(t){return t.k==="out"}),
+s0=balBefore(key+"-01"),ti=0,to=0,
+C="border:1px solid #000;padding:4px 6px;",
+td=function(v,al,b){return'<td style="'+C+"text-align:"+(al||"left")+(b?";font-weight:bold":"")+'">'+(v===""?"&nbsp;":v)+"</td>"},
+blank="<tr>"+td("")+td("")+td("")+td("")+"</tr>",
+head="<tr>"+["TANGGAL","KETERANGAN","JUMLAH","SALDO"].map(function(x){return'<th style="'+C+'background:#eee">'+x+"</th>"}).join("")+"</tr>",
+sum=function(l,v){return'<tr><td colspan="3" style="'+C+'text-align:right;font-weight:bold">'+l+"</td>"+td(num(v),"right",1)+"</tr>"},
+tb=function(rows){return'<table style="width:100%;border-collapse:collapse;font-size:10.5pt">'+head+rows+"</table>"},
+run=s0,
+ri=ins.map(function(t){ti+=t.a;run+=t.a;return"<tr>"+td(fdate(t.d))+td(esc(t.n||t.c))+td(num(t.a),"right")+td(num(run),"right")+"</tr>"});
+while(ri.length<6)ri.push(blank);
+run=s0+ti;
+var ro=outs.map(function(t){to+=t.a;run-=t.a;return"<tr>"+td(fdate(t.d))+td(esc(t.n||t.c))+td(num(t.a),"right")+td(num(run),"right")+"</tr>"});
+while(ro.length<8)ro.push(blank);
+var kota=db.kota==null?"Yogyakarta":db.kota,bend=db.bend==null?"Muhammad Salim":db.bend,H="margin:0;text-align:center;font-weight:bold;";
+return'<div style="font-family:Arial,sans-serif;color:#000;font-size:11pt">'+
+'<p style="'+H+'font-size:13pt">LAPORAN KEUANGAN BULAN '+MN[M].toUpperCase()+" "+Y+"</p>"+
+'<p style="'+H+'">'+esc(db.name.toUpperCase())+"</p>"+
+'<p style="'+H+'">'+esc((db.loc||"").toUpperCase())+"</p><hr>"+
+'<p style="font-weight:bold">SALDO AWAL ('+fdate(addD(key+"-01",-1))+") &nbsp;&nbsp;&nbsp; Rp "+num(s0)+"</p>"+
+'<p style="font-weight:bold;margin-bottom:3px">PEMASUKAN BULAN '+MN[M].toUpperCase()+" "+Y+"</p>"+
+tb(ri.join("")+sum("PEMASUKAN",ti)+sum("TOTAL SEMENTARA",s0+ti))+
+'<p style="font-weight:bold;margin:14px 0 3px">PENGELUARAN BULAN '+MN[M].toUpperCase()+" "+Y+"</p>"+
+tb(ro.join("")+sum("PENGELUARAN",to)+sum("SALDO AKHIR",s0+ti-to))+
+'<div style="margin-top:26px;margin-left:55%;text-align:center">'+esc(kota)+",&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;<br>Bendahara "+esc(db.name)+"<br><br><br><br><b><u>"+esc(bend)+"</u></b></div></div>"}
+function printRep(){var p=$("prt");if(!p){p=document.createElement("div");p.id="prt";document.body.appendChild(p)}p.innerHTML=repHTML();setTimeout(function(){window.print()},80)}
+function wordRep(){var h='<html xmlns:o="urn:schemas-microsoft-com:office:office" xmlns:w="urn:schemas-microsoft-com:office:word" xmlns="http://www.w3.org/TR/REC-html40"><head><meta charset="utf-8"><title>Laporan</title><style>@page{size:21cm 29.7cm;margin:2cm}body{font-family:Arial,sans-serif}</style></head><body>'+repHTML()+"</body></html>";
+var b=new Blob(["\ufeff",h],{type:"application/msword"}),a=document.createElement("a");a.href=URL.createObjectURL(b);a.download="Laporan-Keuangan-"+MN[M]+"-"+Y+".doc";document.body.appendChild(a);a.click();setTimeout(function(){URL.revokeObjectURL(a.href);a.remove()},800);toast("File Word diunduh")}
 function copyRep(){var key=ym(),L=sorted().filter(function(t){return t.d.slice(0,7)===key}),s0=balBefore(key+"-01"),ti=0,to=0;
 var f=function(k){return L.filter(function(t){return t.k===k}).map(function(t){if(k==="in")ti+=t.a;else to+=t.a;return"• "+sdate(t.d)+" "+(t.n||t.c)+": "+rp(t.a)}).join("\n")||"-"};
 var a=f("in"),b=f("out");
@@ -193,7 +225,7 @@ function setOv(v){v=v.trim();if(v&&v!==autoUst(annDate))db.ov[annDate]=v;else de
 /* ATUR */
 function fridays(){var r=[],d=new Date(Y,M,1);while(d.getMonth()===M){if(d.getDay()===5)r.push(iso(d));d.setDate(d.getDate()+1)}return r}
 function vSet(){var l=getList(Y);
-$("main").innerHTML=temaCard()+'<div class="card"><h2>Identitas masjid</h2><label>Nama masjid</label><input value="'+esc(db.name)+'" onchange="db.name=this.value||db.name;save();head()"><label>Lokasi</label><input value="'+esc(db.loc)+'" onchange="db.loc=this.value;save();head()">'+
+$("main").innerHTML=temaCard()+'<div class="card"><h2>Identitas masjid</h2><label>Nama masjid</label><input value="'+esc(db.name)+'" onchange="db.name=this.value||db.name;save();head()"><label>Lokasi</label><input value="'+esc(db.loc)+'" onchange="db.loc=this.value;save();head()"><label>Kota (untuk tanda tangan laporan)</label><input value="'+esc(db.kota==null?"Yogyakarta":db.kota)+'" onchange="db.kota=this.value;save()"><label>Nama bendahara</label><input value="'+esc(db.bend==null?"Muhammad Salim":db.bend)+'" onchange="db.bend=this.value;save()">'+
 '<label>Saldo awal pembukuan (Rp)</label><input inputmode="numeric" oninput="fmtA(this)" value="'+(db.open?num(db.open):"")+'" placeholder="0" onchange="db.open=+this.value.replace(/\\D/g,\'\');save();toast(\'Saldo awal disimpan\')"><p class="hint">Saldo sebelum catatan pertama, misalnya sisa saldo April 2026.</p></div>'+
 '<div class="card"><h2>Jadwal khotib '+Y+'</h2><label>Daftar ustadz (satu nama per baris, urut bergilir tiap Jum’at)</label><textarea onchange="setList(this.value)" placeholder="Ustadz A&#10;Ustadz B&#10;Ustadz C">'+esc(l.join("\n"))+"</textarea>"+
 '<p class="hint">'+(db.ust[Y]&&db.ust[Y].length?"Daftar khusus tahun "+Y+".":"Tahun "+Y+" memakai daftar tahun sebelumnya sampai kamu mengubahnya.")+' Tahun baru otomatis lanjut tanpa input ulang.</p>'+
