@@ -1,6 +1,6 @@
-/* Service worker Kas Masjid: aplikasi tetap bisa dibuka tanpa internet.
+/* Service worker Simas Baiturrahman: aplikasi tetap bisa dibuka tanpa internet.
    Data kas tidak disentuh di sini; data tetap di browser (localStorage). */
-const V = "kas-v1";
+const V = "simas-v1";
 const FILES = ["./", "index.html", "manifest.json", "icon-192.png", "icon-512.png", "icon-maskable-512.png"];
 
 self.addEventListener("install", (e) => {
