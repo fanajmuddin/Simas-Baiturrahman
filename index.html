@@ -214,12 +214,38 @@ var saldoL=balBefore(w),inf=db.tx.filter(function(t){return t.d===w&&t.k==="in"&
 var out=db.tx.filter(function(t){return t.k==="out"&&t.d>=w&&t.d<=F}).reduce(function(s,t){return s+t.a},0);
 var u=ustFor(F)||"(isi nama khotib)";
 return"=======\n1. Saldo kas masjid minggu lalu : "+rp(saldoL)+"\n2. Perolehan infaq jum’at minggu lalu tanggal "+fdate(w)+" : "+rp(inf)+"\n3. Pengeluaran masjid di minggu ini : "+rp(out)+"\n4. Saldo kas masjid saat ini : "+rp(balUpTo(F))+"\n5. Khotib dan imam adalah "+u+" hafidzahullahu ta’ala\n======="}
-function vAnn(){var t=annText();
+function vAnn0(){var t=annText();
 $("main").innerHTML='<div class="card"><h2>Pengumuman sebelum Jum’atan</h2><label>Tanggal Jum’at</label><input type="date" id="ad" value="'+annDate+'" onchange="annDate=this.value||annDate;vAnn()">'+
 '<label>Khotib & imam Jum’at ini</label><input id="au" value="'+esc(ustFor(annDate))+'" placeholder="Nama ustadz" onchange="setOv(this.value)">'+
 '<p class="hint">Otomatis dari jadwal bergilir di menu Pengaturan. Ubah di sini bila ada pengganti, lalu teks diperbarui.</p>'+
 '<label>Teks pengumuman (bisa diedit)</label><textarea id="at" style="min-height:210px;font-weight:600">'+esc(t)+'</textarea>'+
 '<div class="btns"><button class="btn" onclick="copy($(\'at\').value)">📋 Salin</button><a class="btn alt" id="wa" target="_blank" rel="noopener" href="#" onclick="this.href=\'https://wa.me/?text=\'+encodeURIComponent($(\'at\').value)">💬 WhatsApp</a></div></div>'}
+var DEF_TPL="Assalamu'alaykum, *{nama}* _hafidzakallahu_\n\nAfwan menganggu waktu ustadz.\nMewakili takmir *Masjid Baiturrohman Tegalmojo* mengingatkan bahwa *{tanggal}* jadwal ustadz mengisi khutbah di masjid kami. \n\n_Jazaakallahu khayran_ 🙏\n\nBerikut Map Masjid kami Ust. Masjid Baiturrahman Tegalmojo\n(0274) 7892516\nhttps://maps.app.goo.gl/8PS8ryMdGapeZV226 ";
+var remDate=nearFri(addD(TODAY,1)),remName=null;
+function tpl(){return db.tpl==null?DEF_TPL:db.tpl}
+function phone(n){var d=String(n||"").replace(/\D/g,"");if(!d)return"";if(d[0]==="0")d="62"+d.slice(1);else if(d[0]==="8")d="62"+d;return d}
+function dayTgl(ds){var d=parse(ds);return["Ahad","Senin","Selasa","Rabu","Kamis","Jum'at","Sabtu"][d.getDay()]+", "+d.getDate()+" "+MN[d.getMonth()]+" "+d.getFullYear()}
+function remNm(){return remName!=null?remName:ustFor(remDate)}
+function remMsg(){var n=remNm();return tpl().replace(/\{nama\}/g,function(){return n||"(nama ustadz)"}).replace(/\{tanggal\}/g,function(){return dayTgl(remDate)})}
+function wa2html(s){s=esc(s).replace(/\*(\S(?:[^*\n]*\S)?)\*/g,"<b>$1</b>").replace(/(^|[\s(>])_(\S(?:[^_\n]*\S)?)_(?=$|[\s.,!?)<])/g,"$1<i>$2</i>");return s.replace(/\n/g,"<br>")}
+function setRemDate(d){remDate=d;remName=null;vAnn()}
+function remCard(){
+var msg=remMsg(),n=remNm(),hp=phone((db.hp||{})[n]),y=parse(remDate).getFullYear(),names=getList(y).slice();
+if(n&&names.indexOf(n)<0)names.unshift(n);
+var fr=[],f=nearFri(addD(TODAY,1));for(var i=0;i<6;i++){fr.push(f);f=addD(f,7)}
+var link="https://wa.me/"+hp+"?text="+encodeURIComponent(msg);
+return'<div class="card"><h2>Pengingat khotib via WhatsApp</h2>'+
+'<label>Jum’at yang diingatkan</label><input type="date" value="'+remDate+'" onchange="setRemDate(this.value||remDate)">'+
+'<div class="chips">'+fr.map(function(d){var u=(ustFor(d)||"-").split(",")[0];return'<button class="chip" data-d="'+d+'" onclick="setRemDate(this.dataset.d)">'+sdate(d)+" · "+esc(u)+"</button>"}).join("")+"</div>"+
+'<label>Ustadz</label><select onchange="remName=this.value;vAnn()">'+(names.length?names.map(function(x){return"<option"+(x===n?" selected":"")+' value="'+esc(x)+'">'+esc(x)+"</option>"}).join(""):"<option>(daftar ustadz masih kosong)</option>")+"</select>"+
+'<label>Pratinjau pesan</label><div style="background:var(--bg);border:1px solid var(--line);border-radius:12px;padding:12px;word-break:break-word">'+wa2html(msg)+"</div>"+
+(hp?"":'<p class="hint">Nomor WhatsApp ustadz ini belum diisi di Pengaturan. Tombol akan membuka WhatsApp tanpa tujuan, lalu pilih kontaknya sendiri.</p>')+
+'<div class="btns"><a class="btn" target="_blank" rel="noopener" href="'+link+'">💬 Kirim ke WhatsApp</a><button class="btn alt" onclick="copy(remMsg())">📋 Salin pesan</button></div></div>'}
+function vAnn(){vAnn0();$("main").insertAdjacentHTML("beforeend",remCard())}
+function setHp(i,v){var n=getList(Y)[i];if(!n)return;db.hp=db.hp||{};if(v.trim())db.hp[n]=v.trim();else delete db.hp[n];save();toast("Nomor disimpan")}
+function hpCard(){var l=getList(Y);
+return'<div class="card"><h2>Nomor WhatsApp ustadz</h2>'+(l.length?l.map(function(n,i){return"<label>"+esc(n)+'</label><input type="tel" inputmode="tel" placeholder="08xxxxxxxxxx" data-i="'+i+'" value="'+esc((db.hp||{})[n]||"")+'" onchange="setHp(+this.dataset.i,this.value)">'}).join(""):'<p class="hint">Isi daftar ustadz dulu di atas.</p>')+'<p class="hint">Nomor hanya tersimpan di browser HP ini dan ikut masuk kode cadangan. Kalau nama ustadz di daftar diubah, nomornya perlu diisi ulang.</p></div>'+
+'<div class="card"><h2>Redaksi pesan pengingat khotib</h2><textarea style="min-height:280px" onchange="db.tpl=this.value;save();toast(\'Redaksi disimpan\')">'+esc(tpl())+'</textarea><p class="hint">Penanda otomatis: {nama} dan {tanggal}. Tulis *tebal* dan _miring_ seperti di WhatsApp.</p><div class="btns"><button class="btn alt" onclick="db.tpl=null;save();vSet()">Kembalikan redaksi awal</button></div></div>'}
 function setOv(v){v=v.trim();if(v&&v!==autoUst(annDate))db.ov[annDate]=v;else delete db.ov[annDate];save();vAnn()}
 
 /* ATUR */
@@ -231,7 +257,7 @@ $("main").innerHTML=temaCard()+'<div class="card"><h2>Identitas masjid</h2><labe
 '<p class="hint">'+(db.ust[Y]&&db.ust[Y].length?"Daftar khusus tahun "+Y+".":"Tahun "+Y+" memakai daftar tahun sebelumnya sampai kamu mengubahnya.")+' Tahun baru otomatis lanjut tanpa input ulang.</p>'+
 '<div class="btns"><button class="btn alt" onclick="rotate()">🔄 Geser urutan 1 nama</button></div>'+
 '<label>Jum’at di '+MN[M]+" "+Y+' (kosongkan = otomatis)</label>'+fridays().map(function(f){return'<div class="fr"><b>'+sdate(f)+'</b><input value="'+esc(db.ov[f]||"")+'" placeholder="'+esc(autoUst(f)||"belum diisi")+'" onchange="ovF(\''+f+"',this.value)\"></div>"}).join("")+"</div>"+
-'<div class="card"><h2>Cadangan data</h2><p class="hint">Data tersimpan di browser HP ini. Kirim cadangan ke Telegram (Pesan Tersimpan) agar aman bila ganti HP. Telegram menyimpannya di cloud, tidak memakan memori HP.</p><textarea id="bk" placeholder="Kode cadangan muncul di sini. Untuk memulihkan, tempel kode lalu tekan Pulihkan."></textarea>'+
+hpCard()+'<div class="card"><h2>Cadangan data</h2><p class="hint">Data tersimpan di browser HP ini. Kirim cadangan ke Telegram (Pesan Tersimpan) agar aman bila ganti HP. Telegram menyimpannya di cloud, tidak memakan memori HP.</p><textarea id="bk" placeholder="Kode cadangan muncul di sini. Untuk memulihkan, tempel kode lalu tekan Pulihkan."></textarea>'+
 '<div class="btns"><button class="btn" onclick="tgBackup()">✈️ Cadangkan ke Telegram</button><button class="btn alt" onclick="$(\'bk\').value=parts().join(\'\\n\\n\');copy($(\'bk\').value)">Salin kode</button><button class="btn alt" id="rs" onclick="restore()">Pulihkan</button></div><div id="tgp"></div></div>'}
 function setList(v){db.ust[Y]=v.split("\n").map(function(s){return s.trim()}).filter(Boolean);save();vSet();toast("Daftar disimpan")}
 function rotate(){var l=getList(Y).slice();if(l.length<2){toast("Isi minimal 2 nama");return}l.push(l.shift());db.ust[Y]=l;save();vSet();toast("Urutan digeser")}
