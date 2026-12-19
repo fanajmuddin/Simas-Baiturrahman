@@ -137,7 +137,7 @@ $("pv").onclick=function(){M--;if(M<0){M=11;Y--}render()};
 $("nx").onclick=function(){M++;if(M>11){M=0;Y++}render()};
 function nav(){var T=[["📊","Laporan"],["✍️","Catat"],["📣","Pengumuman"],["⚙️","Pengaturan"]];
 $("nav").innerHTML=T.map(function(t,i){return'<button class="'+(i===tab?"on":"")+'" onclick="go('+i+')"><i>'+t[0]+"</i>"+t[1]+"</button>"}).join("")}
-function go(i){tab=i;render();window.scrollTo(0,0)}
+function go(i){tab=i;delUst=-1;render();window.scrollTo(0,0)}
 function render(){head();nav();[vLap,vCat,vAnn,vSet][tab]();uiSave()}
 function ym(){return Y+"-"+pad(M+1)}
 
@@ -249,7 +249,7 @@ return'<div class="card"><h2>Pengingat khotib via WhatsApp</h2>'+
 (hp?"":'<p class="hint">Nomor WhatsApp ustadz ini belum diisi di Pengaturan. Tombol akan membuka WhatsApp tanpa tujuan, lalu pilih kontaknya sendiri.</p>')+
 '<div class="btns"><a class="btn" target="_blank" rel="noopener" href="'+link+'">💬 Kirim ke WhatsApp</a><button class="btn alt" onclick="copy(remMsg())">📋 Salin pesan</button></div></div>'}
 function vAnn(){vAnn0();$("main").insertAdjacentHTML("beforeend",remCard())}
-function pasteCard(){return'<div class="card"><h2>Tempel daftar ustadz sekaligus</h2><p class="hint">Satu ustadz per baris dengan format: Nama | Nomor WhatsApp. Nomor boleh dikosongkan. Contoh: Ustadz Fulan, Lc. | 081234567890</p><textarea id="pst" style="min-height:150px" placeholder="Ustadz A, Lc. | 0812xxxxxxxx&#10;Ustadz B, S.Pd.I. | 0813xxxxxxxx"></textarea><div class="btns"><button class="btn" onclick="applyPaste()">Terapkan ke daftar '+Y+'</button><button class="btn alt" onclick="exportPaste()">Salin daftar sekarang</button></div><p class="hint">Pastikan tahun di bagian atas aplikasi sudah benar. Daftar tahun itu akan diganti sesuai yang ditempel.</p></div>'}
+function pasteCard(){return'<details class="card"><summary style="font-weight:700;cursor:pointer">Tempel banyak ustadz sekaligus</summary><p class="hint">Satu ustadz per baris dengan format: Nama | Nomor WhatsApp. Nomor boleh dikosongkan. Contoh: Ustadz Fulan, Lc. | 081234567890</p><textarea id="pst" style="min-height:150px" placeholder="Ustadz A, Lc. | 0812xxxxxxxx&#10;Ustadz B, S.Pd.I. | 0813xxxxxxxx"></textarea><div class="btns"><button class="btn" onclick="applyPaste()">Terapkan ke daftar '+Y+'</button><button class="btn alt" onclick="exportPaste()">Salin daftar sekarang</button></div><p class="hint">Pastikan tahun di bagian atas aplikasi sudah benar. Daftar tahun itu akan diganti sesuai yang ditempel.</p></details>'}
 function parsePaste(v){return v.split("\n").map(function(s){var q=s.split(/[|\t]/);return{n:q[0].trim(),h:(q[1]||"").trim()}}).filter(function(x){return x.n})}
 function applyPaste(){var a=parsePaste($("pst").value);if(!a.length){toast("Tempel daftarnya dulu");return}db.ust[Y]=a.map(function(x){return x.n});db.hp=db.hp||{};a.forEach(function(x){if(x.h)db.hp[x.n]=x.h});save();vSet();toast(a.length+" ustadz disimpan untuk "+Y)}
 function exportPaste(){copy(getList(Y).map(function(n){return n+" | "+((db.hp||{})[n]||"")}).join("\n"))}
@@ -264,7 +264,7 @@ function fridays(){var r=[],d=new Date(Y,M,1);while(d.getMonth()===M){if(d.getDa
 function vSet(){var l=getList(Y);
 $("main").innerHTML=temaCard()+'<div class="card"><h2>Identitas masjid</h2><label>Nama masjid</label><input value="'+esc(db.name)+'" onchange="db.name=this.value||db.name;save();head()"><label>Lokasi</label><input value="'+esc(db.loc)+'" onchange="db.loc=this.value;save();head()"><label>Kota (untuk tanda tangan laporan)</label><input value="'+esc(db.kota==null?"Yogyakarta":db.kota)+'" onchange="db.kota=this.value;save()"><label>Nama bendahara</label><input value="'+esc(db.bend==null?"Muhammad Salim":db.bend)+'" onchange="db.bend=this.value;save()">'+
 '<label>Saldo awal pembukuan (Rp)</label><input inputmode="numeric" oninput="fmtA(this)" value="'+(db.open?num(db.open):"")+'" placeholder="0" onchange="db.open=+this.value.replace(/\\D/g,\'\');save();toast(\'Saldo awal disimpan\')"><p class="hint">Saldo sebelum catatan pertama, misalnya sisa saldo April 2026.</p></div>'+
-'<div class="card"><h2>Jadwal khotib</h2><div class="yr"><button onclick="yrStep(-1)" aria-label="Tahun sebelumnya">‹</button><b>'+Y+'</b><button onclick="yrStep(1)" aria-label="Tahun berikutnya">›</button></div><label>Daftar ustadz dan nomor WhatsApp (urut bergilir tiap Jum’at)</label>'+ustRows()+addDirSel()+'<div class="btns"><button class="btn alt" onclick="addUst()">＋ Tambah ustadz</button></div><p class="hint">Isi nomor dengan 08… atau +62…. Nomor hanya tersimpan di browser HP ini dan ikut kode cadangan.</p>'+
+'<div class="card"><h2>Jadwal khotib</h2><div class="yr"><button onclick="yrStep(-1)" aria-label="Tahun sebelumnya">‹</button><b>'+Y+'</b><button onclick="yrStep(1)" aria-label="Tahun berikutnya">›</button></div>'+ustPanel()+
 '<p class="hint">'+(db.ust[Y]&&db.ust[Y].length?"Daftar khusus tahun "+Y+".":"Tahun "+Y+" memakai daftar tahun sebelumnya sampai kamu mengubahnya.")+' Tahun baru otomatis lanjut tanpa input ulang.</p>'+
 '<div class="btns"><button class="btn alt" onclick="rotate()">🔄 Geser urutan 1 nama</button></div>'+
 "</div>"+jadwalCard()+
@@ -272,14 +272,14 @@ hpCard()+'<div class="card"><h2>Cadangan data</h2><p class="hint">Data tersimpan
 '<div class="btns"><button class="btn" onclick="tgBackup()">✈️ Cadangkan ke Telegram</button><button class="btn alt" onclick="$(\'bk\').value=parts().join(\'\\n\\n\');copy($(\'bk\').value)">Salin kode</button><button class="btn alt" id="rs" onclick="restore()">Pulihkan</button></div><div id="tgp"></div></div>'}
 function own(){if(!(db.ust[Y]&&db.ust[Y].length))db.ust[Y]=getList(Y).slice();return db.ust[Y]}
 function ustRows(){var l=getList(Y);if(!l.length)return'<p class="hint">Belum ada ustadz. Ketuk Tambah ustadz di bawah.</p>';
-return l.map(function(n,i){return'<div class="ur"><div class="urn"><input data-i="'+i+'" value="'+esc(n)+'" placeholder="Nama ustadz" onchange="ustEdit(+this.dataset.i,this.value,null)"><input data-i="'+i+'" type="tel" inputmode="tel" value="'+esc((db.hp||{})[n]||"")+'" placeholder="Nomor WhatsApp" onchange="ustEdit(+this.dataset.i,null,this.value)"></div><div class="urb"><button data-i="'+i+'" onclick="ustMove(+this.dataset.i,-1)" aria-label="Naik">↑</button><button data-i="'+i+'" onclick="ustMove(+this.dataset.i,1)" aria-label="Turun">↓</button><button data-i="'+i+'" onclick="ustDel(+this.dataset.i)" aria-label="Hapus">✕</button></div></div>'}).join("")}
-function ustEdit(i,nm,hp){var l=own(),old=l[i];if(old==null)return;db.hp=db.hp||{};
+return l.map(function(n,i){return'<div class="ur"><div class="urn"><input data-i="'+i+'" value="'+esc(n)+'" placeholder="Nama ustadz" onchange="ustEdit(+this.dataset.i,this.value,null)"><input data-i="'+i+'" type="tel" inputmode="tel" value="'+esc((db.hp||{})[n]||"")+'" placeholder="Nomor WhatsApp" onchange="ustEdit(+this.dataset.i,null,this.value)"></div><div class="urb"><button data-i="'+i+'" onclick="ustMove(+this.dataset.i,-1)" aria-label="Naik">↑</button><button data-i="'+i+'" onclick="ustMove(+this.dataset.i,1)" aria-label="Turun">↓</button><button data-i="'+i+'" onclick="ustDel(+this.dataset.i)" aria-label="Hapus"'+(i===delUst?' style="width:auto;padding:0 8px;background:var(--out);color:#fff"':"")+'>'+(i===delUst?"Yakin?":"✕")+'</button></div></div>'}).join("")}
+function ustEdit(i,nm,hp){delUst=-1;var l=own(),old=l[i];if(old==null)return;db.hp=db.hp||{};
 if(nm!==null){nm=nm.trim();if(!nm){toast("Nama tidak boleh kosong");vSet();return}if(nm!==old){if(l.indexOf(nm)>=0){toast("Nama itu sudah ada");vSet();return}if(db.hp[old]&&!db.hp[nm])db.hp[nm]=db.hp[old];l[i]=nm}}
 if(hp!==null){hp=hp.trim();if(hp)db.hp[l[i]]=hp;else delete db.hp[l[i]]}
 save();vSet();toast("Tersimpan")}
-function addUst(){var l=own(),n="Ustadz baru",k=1;while(l.indexOf(n)>=0){k++;n="Ustadz baru "+k}l.push(n);save();vSet();toast("Ganti nama ustadz baru di kotak paling bawah")}
-function ustMove(i,d){var l=own(),j=i+d;if(j<0||j>=l.length)return;var t=l[i];l[i]=l[j];l[j]=t;save();vSet()}
-function ustDel(i){var l=own();if(l[i]==null)return;l.splice(i,1);save();vSet();toast("Ustadz dihapus dari daftar "+Y)}
+function addUst(){delUst=-1;var l=own(),n="Ustadz baru",k=1;while(l.indexOf(n)>=0){k++;n="Ustadz baru "+k}l.push(n);save();vSet();toast("Ganti nama ustadz baru di kotak paling bawah")}
+function ustMove(i,d){delUst=-1;var l=own(),j=i+d;if(j<0||j>=l.length)return;var t=l[i];l[i]=l[j];l[j]=t;save();vSet()}
+function ustDel(i){if(getList(Y)[i]==null)return;if(delUst!==i){delUst=i;vSet();toast("Ketuk Yakin? sekali lagi untuk menghapus");return}var l=own();delUst=-1;l.splice(i,1);save();vSet();toast("Dihapus dari daftar "+Y+". Nomornya tetap tersimpan")}
 function setList(v){db.ust[Y]=v.split("\n").map(function(s){return s.trim()}).filter(Boolean);save();vSet();toast("Daftar disimpan")}
 function rotate(){var l=getList(Y).slice();if(l.length<2){toast("Isi minimal 2 nama");return}l.push(l.shift());db.ust[Y]=l;save();vSet();toast("Urutan digeser")}
 function ovF(f,v){v=v.trim();if(v)db.ov[f]=v;else delete db.ov[f];save();vSet()}
@@ -352,19 +352,38 @@ if(!has)s+='<p class="hint" style="margin:0 0 6px">Langkah awal: tempel konfigur
 else if(!ok)s+='<p class="hint" style="margin:0 0 6px">Proyek: '+esc(FB.pid)+'. Masuk dengan akun yang kamu buat di Firebase.</p><label>Email</label><input id="fbe" type="email" autocomplete="username" value="'+esc(FB.email||"")+'"><label>Kata sandi</label><input id="fbp" type="password" autocomplete="current-password"><div class="btns"><button class="btn" onclick="fbIn()">Masuk</button><button class="btn alt" onclick="fbForget()">Ganti proyek</button></div>';
 else s+='<p style="margin:0 0 6px">Masuk sebagai <b>'+esc(FB.email||"")+'</b></p><p class="hint" style="margin:0 0 6px">Status: <span id="sst">'+esc(syncStat||"Belum sinkron")+'</span></p><div class="btns"><button class="btn" onclick="syncNow(true)">☁️ Sinkron sekarang</button><button class="btn alt" onclick="fbOut()">Keluar</button></div><p class="hint">Data tersimpan di perangkat dan di server Google. Tema warna dan mode tampilan tidak ikut disinkronkan. Tetap kirim cadangan ke Telegram sesekali.</p>';
 return s+"</div>"}
-var khM=null,khEd=null,uiT=null;
+var khM=null,khEd=null,uiT=null,delUst=-1;
 function jadwalCard(){var m=khM==null?M:khM,l=getList(Y),s='<div class="card"><h2>Jadwal khotib per Jum’at '+Y+'</h2><div class="mchips">'+MN.map(function(n,i){return'<button class="chip'+(i===m?" on":"")+'" data-m="'+i+'" onclick="khSet(+this.dataset.m)">'+n.slice(0,3)+"</button>"}).join("")+"</div>";
 var d=new Date(Y,m,1),fr=[];while(d.getMonth()===m){if(d.getDay()===5)fr.push(iso(d));d.setDate(d.getDate()+1)}
 s+=fr.map(function(f){var cur=db.ov[f]||"",au=autoUst(f),names=l.slice(),oth=dir().filter(function(x){return l.indexOf(x)<0&&x!==cur});if(cur&&names.indexOf(cur)<0)names.unshift(cur);
 if(khEd===f)return'<div class="fr"><b>'+sdate(f)+'</b><input placeholder="Tulis nama ustadz" value="'+esc(cur)+'" data-f="'+f+'" onchange="ovF2(this.dataset.f,this.value)"></div>';
 return'<div class="fr"><b>'+sdate(f)+'</b><select data-f="'+f+'" onchange="khPick(this.dataset.f,this.value)"><option value=""'+(cur?"":" selected")+'>Otomatis: '+esc((au||"belum diisi").split(",")[0])+'</option>'+names.map(function(x){return'<option value="'+esc(x)+'"'+(x===cur?" selected":"")+">"+esc(x)+"</option>"}).join("")+(oth.length?'<optgroup label="Ustadz lain tersimpan">'+oth.map(function(x){return'<option value="'+esc(x)+'">'+esc(x)+"</option>"}).join("")+"</optgroup>":"")+'<option value="__w">✎ Tulis nama lain…</option></select></div>'}).join("");
 return s+'<p class="hint">Pilih bulan, lalu pilih ustadz untuk tiap Jum’at. “Otomatis” mengikuti urutan bergilir dari daftar di atas.</p></div>'}
-function yrStep(d){var n=Y+d;if(n<2020||n>now.getFullYear()+10)return;Y=n;head();vSet()}
+function yrStep(d){var n=Y+d;if(n<2020||n>now.getFullYear()+10)return;Y=n;khEd=null;edU=null;delArmU=false;head();vSet()}
 function dir(){var s={};Object.keys(db.ust||{}).forEach(function(y){(db.ust[y]||[]).forEach(function(n){s[n]=1})});Object.keys(db.hp||{}).forEach(function(n){s[n]=1});Object.keys(db.ov||{}).forEach(function(k){if(db.ov[k])s[db.ov[k]]=1});return Object.keys(s).sort(function(a,b){return a.localeCompare(b,"id")})}
 function addDirSel(){var l=getList(Y),o=dir().filter(function(x){return l.indexOf(x)<0});if(!o.length)return"";
 return'<label>Atau pilih dari ustadz yang sudah tersimpan</label><select onchange="addFromDir(this.value)"><option value="">— pilih ustadz —</option>'+o.map(function(x){var t=(db.hp||{})[x];return'<option value="'+esc(x)+'">'+esc(x)+(t?" · "+esc(t):"")+"</option>"}).join("")+"</select>"}
 function addFromDir(v){if(!v)return;var l=own();if(l.indexOf(v)<0)l.push(v);save();vSet();toast("Ditambahkan, nomornya ikut terisi")}
-function khSet(i){khM=i;vSet()}
+var edU=null,delArmU=false;
+function usedElsewhere(n){var u=false;Object.keys(db.ust||{}).forEach(function(y){if(+y!==Y&&(db.ust[y]||[]).indexOf(n)>=0)u=true});Object.keys(db.ov||{}).forEach(function(k){if(db.ov[k]===n)u=true});return u}
+function ustPanel(){var l=getList(Y),sh=l.map(function(n,i){return(i+1)+". "+n.split(",")[0]}).join(" · ");
+var s='<label>Tambah ustadz</label><input id="an" list="dl" autocomplete="off" placeholder="Nama ustadz (lengkap dengan gelar)" oninput="anFill(this.value)"><datalist id="dl">'+dir().map(function(x){return'<option value="'+esc(x)+'">'}).join("")+'</datalist><input id="ah" type="tel" inputmode="tel" placeholder="Nomor WhatsApp (08… atau +62…)" style="margin-top:8px"><div class="btns"><button class="btn" onclick="addU()">＋ Tambah dan simpan</button></div>';
+s+='<p class="hint">'+(l.length?"Urutan giliran: "+esc(sh)+".":"Belum ada ustadz di daftar tahun ini.")+" Ketik nama yang pernah tersimpan, nomornya terisi otomatis.</p>";
+if(l.length){s+='<label>Ubah atau hapus ustadz</label><select onchange="edPick(this.value)"><option value="">— pilih ustadz —</option>'+l.map(function(n){return'<option value="'+esc(n)+'"'+(n===edU?" selected":"")+">"+esc(n)+"</option>"}).join("")+"</select>";
+if(edU&&l.indexOf(edU)>=0)s+='<div class="ur" style="display:block"><input id="eun" value="'+esc(edU)+'" placeholder="Nama"><input id="euh" type="tel" inputmode="tel" style="margin-top:8px" value="'+esc((db.hp||{})[edU]||"")+'" placeholder="Nomor WhatsApp"><div class="btns"><button class="btn" onclick="edSave()">Simpan</button><button class="btn alt" onclick="edMove(-1)">↑ Naik</button><button class="btn alt" onclick="edMove(1)">↓ Turun</button><button class="btn red" onclick="edDel()">'+(delArmU?"Yakin hapus?":"Hapus")+"</button></div></div>"}
+return s}
+function anFill(v){var t=(db.hp||{})[v],e=$("ah");if(t&&e&&!e.value)e.value=t}
+function addU(){var n=$("an").value.trim(),t=$("ah").value.trim();if(!n){toast("Isi nama ustadz dulu");return}
+var l=own(),ada=l.indexOf(n)>=0;db.hp=db.hp||{};if(!ada)l.push(n);if(t)db.hp[n]=t;save();vSet();toast(ada?"Sudah ada, nomor diperbarui":"Tersimpan: "+n.split(",")[0])}
+function edPick(v){edU=v||null;delArmU=false;vSet()}
+function edSave(){var old=edU,nm=$("eun").value.trim(),t=$("euh").value.trim();if(!nm){toast("Nama tidak boleh kosong");return}
+var l=own(),i=l.indexOf(old);if(i<0)return;db.hp=db.hp||{};
+if(nm!==old){if(l.indexOf(nm)>=0){toast("Nama itu sudah ada");return}if(db.hp[old]&&!db.hp[nm])db.hp[nm]=db.hp[old];if(!usedElsewhere(old))delete db.hp[old];l[i]=nm;edU=nm}
+if(t)db.hp[nm]=t;else delete db.hp[nm];save();vSet();toast("Perubahan disimpan")}
+function edMove(d){var l=own(),i=l.indexOf(edU),j=i+d;if(i<0||j<0||j>=l.length)return;var x=l[i];l[i]=l[j];l[j]=x;save();vSet()}
+function edDel(){var l=getList(Y);if(l.indexOf(edU)<0)return;if(!delArmU){delArmU=true;vSet();toast("Ketuk Yakin hapus? sekali lagi");return}
+var o=own();o.splice(o.indexOf(edU),1);edU=null;delArmU=false;save();vSet();toast("Dihapus dari daftar "+Y+". Nomornya tetap tersimpan")}
+function khSet(i){khM=i;khEd=null;vSet()}
 function khPick(f,v){if(v==="__w"){khEd=f;vSet();return}khEd=null;if(v)db.ov[f]=v;else delete db.ov[f];save();vSet()}
 function ovF2(f,v){khEd=null;ovF(f,v)}
 function uiSave(){try{localStorage.setItem("simas_ui",JSON.stringify({tab:tab,Y:Y,M:M,sy:window.pageYOffset||0,t:Date.now()}))}catch(e){}}
