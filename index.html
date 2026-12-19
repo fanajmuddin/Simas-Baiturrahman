@@ -66,13 +66,15 @@ nav button.on{color:var(--pri);font-weight:700;background:var(--soft)}
 .toast.show{opacity:1}
 .fr{display:flex;gap:8px;align-items:center;margin-top:8px}.fr b{width:78px;flex:none;font-size:13px}
 .sw{display:flex;gap:8px;flex-wrap:wrap}.swb{width:58px;border:0;background:none;color:var(--ink);font:inherit;font-size:12px;text-align:center;padding:0}.swb i{display:block;width:44px;height:44px;border-radius:50%;margin:0 auto 4px;border:3px solid transparent}.swb.on i{border-color:var(--acc);box-shadow:inset 0 0 0 3px var(--card)}.swb.on{font-weight:700}
+.brand{display:flex;gap:12px;align-items:center}.logo{width:46px;height:46px;border-radius:12px;background:#fff;padding:3px;flex:none;object-fit:contain}
+.ur{display:flex;gap:8px;align-items:center;margin-top:10px;padding:8px;background:var(--bg);border:1px solid var(--line);border-radius:12px}.urn{flex:1;min-width:0;display:flex;flex-direction:column;gap:6px}.urb{display:flex;flex-direction:column;gap:4px}.urb button{width:36px;height:30px;border:0;border-radius:8px;background:var(--soft);color:var(--pri);font-size:15px}
 #prt{display:none}
 @media print{body>*:not(#prt){display:none!important}#prt{display:block;color:#000;background:#fff}body{background:#fff!important;padding:0!important}@page{size:A4;margin:14mm}}
 </style>
 </head>
 <body>
 <header>
-  <h1 id="ttl">🕌 Simas Baiturrahman</h1><small id="sub"></small>
+  <div class="brand"><img class="logo" src="icon-192.png" alt=""><div><h1 id="ttl">Simas Baiturrahman</h1><small id="sub"></small><small id="syn" style="display:block"></small></div></div>
   <div class="bar">
     <button id="pv" aria-label="Bulan sebelumnya">‹</button>
     <select id="selM" aria-label="Bulan"></select>
@@ -80,7 +82,7 @@ nav button.on{color:var(--pri);font-weight:700;background:var(--soft)}
     <button id="nx" aria-label="Bulan berikutnya">›</button>
   </div>
 </header>
-<main id="main"></main>
+<div id="cfl"></div><main id="main"></main>
 <nav id="nav"></nav>
 <div class="toast" id="toast"></div>
 
@@ -91,7 +93,8 @@ var CAT={in:[INF,"Donatur","Infaq Lainnya"],out:["Honor Khotib","Honor TPA","Ope
 var mem=null;
 function load(){var d={tx:[],open:0,ust:{},ov:{},name:"Masjid Baiturrahman",loc:"Tegalmojo"};try{var s=localStorage.getItem("kasmasjid");if(s)return Object.assign(d,JSON.parse(s))}catch(e){}return Object.assign(d,mem||{})}
 var db=load();
-function save(){mem=db;try{localStorage.setItem("kasmasjid",JSON.stringify(db))}catch(e){}}
+function persist(){mem=db;try{localStorage.setItem("kasmasjid",JSON.stringify(db))}catch(e){}}
+function save(){db._m=Date.now();persist();if(typeof syncSoon==="function")syncSoon()}
 var pad=function(n){return String(n).padStart(2,"0")};
 var iso=function(d){return d.getFullYear()+"-"+pad(d.getMonth()+1)+"-"+pad(d.getDate())};
 var parse=function(s){var a=s.split("-").map(Number);return new Date(a[0],a[1]-1,a[2])};
@@ -121,7 +124,7 @@ function ustFor(ds){return db.ov[ds]||autoUst(ds)}
 
 /* header */
 function years(){var s={};s[now.getFullYear()]=1;s[Y]=1;db.tx.forEach(function(t){s[+t.d.slice(0,4)]=1});return Object.keys(s).map(Number).sort(function(a,b){return b-a})}
-function head(){$("ttl").textContent="🕌 Simas Baiturrahman";$("sub").textContent=db.loc?"Sistem Informasi Masjid · "+db.loc:"Sistem Informasi Masjid";
+function head(){$("ttl").textContent="Simas Baiturrahman";$("sub").textContent=db.loc?"Sistem Informasi Masjid · "+db.loc:"Sistem Informasi Masjid";
 $("selM").innerHTML=MN.map(function(m,i){return'<option value="'+i+'"'+(i===M?" selected":"")+">"+m+"</option>"}).join("");
 $("selY").innerHTML=years().map(function(y){return'<option'+(y===Y?" selected":"")+">"+y+"</option>"}).join("")}
 $("selM").onchange=function(){M=+this.value;render()};
@@ -242,9 +245,13 @@ return'<div class="card"><h2>Pengingat khotib via WhatsApp</h2>'+
 (hp?"":'<p class="hint">Nomor WhatsApp ustadz ini belum diisi di Pengaturan. Tombol akan membuka WhatsApp tanpa tujuan, lalu pilih kontaknya sendiri.</p>')+
 '<div class="btns"><a class="btn" target="_blank" rel="noopener" href="'+link+'">💬 Kirim ke WhatsApp</a><button class="btn alt" onclick="copy(remMsg())">📋 Salin pesan</button></div></div>'}
 function vAnn(){vAnn0();$("main").insertAdjacentHTML("beforeend",remCard())}
+function pasteCard(){return'<div class="card"><h2>Tempel daftar ustadz sekaligus</h2><p class="hint">Satu ustadz per baris dengan format: Nama | Nomor WhatsApp. Nomor boleh dikosongkan. Contoh: Ustadz Fulan, Lc. | 081234567890</p><textarea id="pst" style="min-height:150px" placeholder="Ustadz A, Lc. | 0812xxxxxxxx&#10;Ustadz B, S.Pd.I. | 0813xxxxxxxx"></textarea><div class="btns"><button class="btn" onclick="applyPaste()">Terapkan ke daftar '+Y+'</button><button class="btn alt" onclick="exportPaste()">Salin daftar sekarang</button></div><p class="hint">Pastikan tahun di bagian atas aplikasi sudah benar. Daftar tahun itu akan diganti sesuai yang ditempel.</p></div>'}
+function parsePaste(v){return v.split("\n").map(function(s){var q=s.split(/[|\t]/);return{n:q[0].trim(),h:(q[1]||"").trim()}}).filter(function(x){return x.n})}
+function applyPaste(){var a=parsePaste($("pst").value);if(!a.length){toast("Tempel daftarnya dulu");return}db.ust[Y]=a.map(function(x){return x.n});db.hp=db.hp||{};a.forEach(function(x){if(x.h)db.hp[x.n]=x.h});save();vSet();toast(a.length+" ustadz disimpan untuk "+Y)}
+function exportPaste(){copy(getList(Y).map(function(n){return n+" | "+((db.hp||{})[n]||"")}).join("\n"))}
 function setHp(i,v){var n=getList(Y)[i];if(!n)return;db.hp=db.hp||{};if(v.trim())db.hp[n]=v.trim();else delete db.hp[n];save();toast("Nomor disimpan")}
 function hpCard(){var l=getList(Y);
-return'<div class="card"><h2>Nomor WhatsApp ustadz</h2>'+(l.length?l.map(function(n,i){return"<label>"+esc(n)+'</label><input type="tel" inputmode="tel" placeholder="08xxxxxxxxxx" data-i="'+i+'" value="'+esc((db.hp||{})[n]||"")+'" onchange="setHp(+this.dataset.i,this.value)">'}).join(""):'<p class="hint">Isi daftar ustadz dulu di atas.</p>')+'<p class="hint">Nomor hanya tersimpan di browser HP ini dan ikut masuk kode cadangan. Kalau nama ustadz di daftar diubah, nomornya perlu diisi ulang.</p></div>'+
+return syncCard()+pasteCard()+
 '<div class="card"><h2>Redaksi pesan pengingat khotib</h2><textarea style="min-height:280px" onchange="db.tpl=this.value;save();toast(\'Redaksi disimpan\')">'+esc(tpl())+'</textarea><p class="hint">Penanda otomatis: {nama} dan {tanggal}. Tulis *tebal* dan _miring_ seperti di WhatsApp.</p><div class="btns"><button class="btn alt" onclick="db.tpl=null;save();vSet()">Kembalikan redaksi awal</button></div></div>'}
 function setOv(v){v=v.trim();if(v&&v!==autoUst(annDate))db.ov[annDate]=v;else delete db.ov[annDate];save();vAnn()}
 
@@ -253,12 +260,22 @@ function fridays(){var r=[],d=new Date(Y,M,1);while(d.getMonth()===M){if(d.getDa
 function vSet(){var l=getList(Y);
 $("main").innerHTML=temaCard()+'<div class="card"><h2>Identitas masjid</h2><label>Nama masjid</label><input value="'+esc(db.name)+'" onchange="db.name=this.value||db.name;save();head()"><label>Lokasi</label><input value="'+esc(db.loc)+'" onchange="db.loc=this.value;save();head()"><label>Kota (untuk tanda tangan laporan)</label><input value="'+esc(db.kota==null?"Yogyakarta":db.kota)+'" onchange="db.kota=this.value;save()"><label>Nama bendahara</label><input value="'+esc(db.bend==null?"Muhammad Salim":db.bend)+'" onchange="db.bend=this.value;save()">'+
 '<label>Saldo awal pembukuan (Rp)</label><input inputmode="numeric" oninput="fmtA(this)" value="'+(db.open?num(db.open):"")+'" placeholder="0" onchange="db.open=+this.value.replace(/\\D/g,\'\');save();toast(\'Saldo awal disimpan\')"><p class="hint">Saldo sebelum catatan pertama, misalnya sisa saldo April 2026.</p></div>'+
-'<div class="card"><h2>Jadwal khotib '+Y+'</h2><label>Daftar ustadz (satu nama per baris, urut bergilir tiap Jum’at)</label><textarea onchange="setList(this.value)" placeholder="Ustadz A&#10;Ustadz B&#10;Ustadz C">'+esc(l.join("\n"))+"</textarea>"+
+'<div class="card"><h2>Jadwal khotib '+Y+'</h2><label>Daftar ustadz dan nomor WhatsApp (urut bergilir tiap Jum’at)</label>'+ustRows()+'<div class="btns"><button class="btn alt" onclick="addUst()">＋ Tambah ustadz</button></div><p class="hint">Isi nomor dengan 08… atau +62…. Nomor hanya tersimpan di browser HP ini dan ikut kode cadangan.</p>'+
 '<p class="hint">'+(db.ust[Y]&&db.ust[Y].length?"Daftar khusus tahun "+Y+".":"Tahun "+Y+" memakai daftar tahun sebelumnya sampai kamu mengubahnya.")+' Tahun baru otomatis lanjut tanpa input ulang.</p>'+
 '<div class="btns"><button class="btn alt" onclick="rotate()">🔄 Geser urutan 1 nama</button></div>'+
 '<label>Jum’at di '+MN[M]+" "+Y+' (kosongkan = otomatis)</label>'+fridays().map(function(f){return'<div class="fr"><b>'+sdate(f)+'</b><input value="'+esc(db.ov[f]||"")+'" placeholder="'+esc(autoUst(f)||"belum diisi")+'" onchange="ovF(\''+f+"',this.value)\"></div>"}).join("")+"</div>"+
 hpCard()+'<div class="card"><h2>Cadangan data</h2><p class="hint">Data tersimpan di browser HP ini. Kirim cadangan ke Telegram (Pesan Tersimpan) agar aman bila ganti HP. Telegram menyimpannya di cloud, tidak memakan memori HP.</p><textarea id="bk" placeholder="Kode cadangan muncul di sini. Untuk memulihkan, tempel kode lalu tekan Pulihkan."></textarea>'+
 '<div class="btns"><button class="btn" onclick="tgBackup()">✈️ Cadangkan ke Telegram</button><button class="btn alt" onclick="$(\'bk\').value=parts().join(\'\\n\\n\');copy($(\'bk\').value)">Salin kode</button><button class="btn alt" id="rs" onclick="restore()">Pulihkan</button></div><div id="tgp"></div></div>'}
+function own(){if(!(db.ust[Y]&&db.ust[Y].length))db.ust[Y]=getList(Y).slice();return db.ust[Y]}
+function ustRows(){var l=getList(Y);if(!l.length)return'<p class="hint">Belum ada ustadz. Ketuk Tambah ustadz di bawah.</p>';
+return l.map(function(n,i){return'<div class="ur"><div class="urn"><input data-i="'+i+'" value="'+esc(n)+'" placeholder="Nama ustadz" onchange="ustEdit(+this.dataset.i,this.value,null)"><input data-i="'+i+'" type="tel" inputmode="tel" value="'+esc((db.hp||{})[n]||"")+'" placeholder="Nomor WhatsApp" onchange="ustEdit(+this.dataset.i,null,this.value)"></div><div class="urb"><button data-i="'+i+'" onclick="ustMove(+this.dataset.i,-1)" aria-label="Naik">↑</button><button data-i="'+i+'" onclick="ustMove(+this.dataset.i,1)" aria-label="Turun">↓</button><button data-i="'+i+'" onclick="ustDel(+this.dataset.i)" aria-label="Hapus">✕</button></div></div>'}).join("")}
+function ustEdit(i,nm,hp){var l=own(),old=l[i];if(old==null)return;db.hp=db.hp||{};
+if(nm!==null){nm=nm.trim();if(!nm){toast("Nama tidak boleh kosong");vSet();return}if(nm!==old){if(l.indexOf(nm)>=0){toast("Nama itu sudah ada");vSet();return}if(db.hp[old]&&!db.hp[nm])db.hp[nm]=db.hp[old];l[i]=nm}}
+if(hp!==null){hp=hp.trim();if(hp)db.hp[l[i]]=hp;else delete db.hp[l[i]]}
+save();vSet();toast("Tersimpan")}
+function addUst(){var l=own(),n="Ustadz baru",k=1;while(l.indexOf(n)>=0){k++;n="Ustadz baru "+k}l.push(n);save();vSet();toast("Ganti nama ustadz baru di kotak paling bawah")}
+function ustMove(i,d){var l=own(),j=i+d;if(j<0||j>=l.length)return;var t=l[i];l[i]=l[j];l[j]=t;save();vSet()}
+function ustDel(i){var l=own();if(l[i]==null)return;l.splice(i,1);save();vSet();toast("Ustadz dihapus dari daftar "+Y)}
 function setList(v){db.ust[Y]=v.split("\n").map(function(s){return s.trim()}).filter(Boolean);save();vSet();toast("Daftar disimpan")}
 function rotate(){var l=getList(Y).slice();if(l.length<2){toast("Isi minimal 2 nama");return}l.push(l.shift());db.ust[Y]=l;save();vSet();toast("Urutan digeser")}
 function ovF(f,v){v=v.trim();if(v)db.ov[f]=v;else delete db.ov[f];save();vSet()}
@@ -271,11 +288,74 @@ function setMode(m){db.mode=m;save();applyTema();render()}
 function setTema(k){db.tema=k;save();applyTema();render();toast("Tema diganti")}
 function temaCard(){return'<div class="card"><h2>Mode tampilan</h2><div class="seg">'+[["auto","🌓 Otomatis"],["light","☀️ Terang"],["dark","🌙 Gelap"]].map(function(m){return'<button class="'+((db.mode||"auto")===m[0]?"on i":"")+'" data-m="'+m[0]+'" onclick="setMode(this.dataset.m)">'+m[1]+"</button>"}).join("")+'</div><p class="hint">Otomatis mengikuti pengaturan HP.</p></div><div class="card"><h2>Tema warna</h2><div class="sw">'+Object.keys(TEMA).map(function(k){var t=TEMA[k];return'<button class="swb'+((db.tema||"hijau")===k?" on":"")+'" data-k="'+k+'" onclick="setTema(this.dataset.k)"><i style="background:'+(t[1]||"#0f6b4f")+'"></i>'+t[0]+"</button>"}).join("")+"</div></div>"}
 if(window.matchMedia)try{matchMedia("(prefers-color-scheme: dark)").addEventListener("change",applyTema)}catch(e){}
+/* ===== SINKRONISASI FIREBASE (tanpa library, lewat REST) ===== */
+var FB=(function(){try{return JSON.parse(localStorage.getItem("simas_fb"))||{}}catch(e){return{}}})();
+function fbSave(){try{localStorage.setItem("simas_fb",JSON.stringify(FB))}catch(e){}}
+function fbOn(){return!!(FB.apiKey&&FB.pid&&FB.rt)}
+function dflt(){return{tx:[],open:0,ust:{},ov:{},name:"Masjid Baiturrahman",loc:"Tegalmojo"}}
+function hasData(){return db.tx.length>0||db.open>0||Object.keys(db.ust||{}).length>0||Object.keys(db.hp||{}).length>0}
+function payload(){var o=JSON.parse(JSON.stringify(db));delete o.tema;delete o.mode;delete o._m;delete o._sync;return o}
+function errMsg(e){var m=String(e&&e.message||e);
+if(/TOKEN_EXPIRED|INVALID_REFRESH_TOKEN|USER_NOT_FOUND|CREDENTIAL_TOO_OLD|USER_DISABLED/.test(m)){FB.rt="";fbSave();return"Sesi habis, masuk lagi di Pengaturan"}
+if(/INVALID_LOGIN|INVALID_PASSWORD|EMAIL_NOT_FOUND|INVALID_EMAIL/.test(m))return"Email atau kata sandi salah";
+if(/TOO_MANY/.test(m))return"Terlalu banyak percobaan, tunggu sebentar";
+if(/permission/i.test(m))return"Akses ditolak: cek aturan Firestore";
+if(/API key/i.test(m))return"API key tidak valid";
+if(/Failed to fetch|NetworkError|Load failed/i.test(m))return"Tidak bisa terhubung ke internet";
+return"Gagal: "+m}
+async function fbToken(){if(FB.idt&&FB.exp>Date.now()+60000)return FB.idt;
+var r=await fetch("https://securetoken.googleapis.com/v1/token?key="+FB.apiKey,{method:"POST",headers:{"Content-Type":"application/x-www-form-urlencoded"},body:"grant_type=refresh_token&refresh_token="+encodeURIComponent(FB.rt)});
+var j=await r.json();if(!r.ok)throw new Error(j.error&&j.error.message||"token");
+FB.idt=j.id_token;FB.rt=j.refresh_token||FB.rt;FB.exp=Date.now()+(+j.expires_in)*1000;fbSave();return FB.idt}
+async function fbLogin(email,pw){var r=await fetch("https://identitytoolkit.googleapis.com/v1/accounts:signInWithPassword?key="+FB.apiKey,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({email:email,password:pw,returnSecureToken:true})});
+var j=await r.json();if(!r.ok)throw new Error(j.error&&j.error.message||"login");
+FB.email=email;FB.idt=j.idToken;FB.rt=j.refreshToken;FB.exp=Date.now()+(+j.expiresIn)*1000;fbSave()}
+function docUrl(){return"https://firestore.googleapis.com/v1/projects/"+FB.pid+"/databases/(default)/documents/simas/data"}
+async function remoteGet(){var t=await fbToken(),r=await fetch(docUrl(),{headers:{Authorization:"Bearer "+t}});
+if(r.status===404)return null;var j=await r.json();if(!r.ok)throw new Error(j.error&&j.error.message||"baca");
+var f=j.fields||{};return{upd:+((f.updated&&f.updated.integerValue)||0),data:f.json?JSON.parse(f.json.stringValue):null}}
+async function remotePut(m0,js){var t=await fbToken(),r=await fetch(docUrl(),{method:"PATCH",headers:{Authorization:"Bearer "+t,"Content-Type":"application/json"},body:JSON.stringify({fields:{json:{stringValue:js},updated:{integerValue:String(m0)}}})});
+var j=await r.json();if(!r.ok)throw new Error(j.error&&j.error.message||"tulis")}
+async function push(){if(!db._m)db._m=Date.now();var m0=db._m,js=JSON.stringify(payload());await remotePut(m0,js);db._sync=m0;persist()}
+function applyRemote(r){var keep={tema:db.tema,mode:db.mode};db=Object.assign(dflt(),r.data,keep);db._m=r.upd;db._sync=r.upd;persist();render()}
+var syncBusy=false,syncT=null,syncStat="",cflR=null;
+function setSt(s){syncStat=s;var a=$("syn");if(a)a.textContent=fbOn()?"☁️ "+s:"";var b=$("sst");if(b)b.textContent=s}
+function okSt(){setSt("Tersinkron "+new Date().toLocaleTimeString("id-ID",{hour:"2-digit",minute:"2-digit"}))}
+function syncSoon(){if(!fbOn())return;clearTimeout(syncT);syncT=setTimeout(function(){syncNow(false)},2500)}
+async function syncNow(manual){
+if(!fbOn()||syncBusy)return;if(cflR&&!manual)return;
+if(navigator.onLine===false){setSt("Offline, disinkron nanti");return}
+syncBusy=true;setSt("Menyinkronkan…");
+try{var r=await remoteGet(),sy=db._sync||0,dirty=(db._m||0)>sy;
+if(!r||!r.data){if(dirty||hasData())await push();okSt()}
+else if(r.upd>sy){if(dirty&&hasData()){cflR=r;cflShow();setSt("Perlu keputusan: data berbeda")}else{applyRemote(r);okSt()}}
+else if(dirty){await push();okSt()}
+else okSt()}catch(e){setSt(errMsg(e))}
+syncBusy=false}
+function cflShow(){var c=$("cfl");if(!cflR){c.innerHTML="";return}
+var f=function(t){return t?new Date(t).toLocaleString("id-ID",{day:"numeric",month:"short",hour:"2-digit",minute:"2-digit"}):"-"};
+c.innerHTML='<div class="card" style="margin:12px 14px 0;border-color:var(--out)"><h2 style="color:var(--out)">Data berbeda</h2><p style="margin:0 0 8px">Data di server dan di perangkat ini sama-sama berubah sejak sinkron terakhir. Pilih yang dipakai.</p><p class="hint" style="margin:0 0 8px">Server diubah: '+f(cflR.upd)+' · Perangkat ini diubah: '+f(db._m)+'</p><div class="btns"><button class="btn alt" onclick="useServer()">Pakai data server</button><button class="btn red" onclick="useLocal()">Pakai data perangkat ini</button></div><p class="hint">Data yang tidak dipilih akan tertimpa.</p></div>'}
+function useServer(){var r=cflR;cflR=null;cflShow();applyRemote(r);okSt()}
+async function useLocal(){cflR=null;cflShow();setSt("Mengirim…");try{await push();okSt()}catch(e){setSt(errMsg(e))}}
+function fbCfg(){var v=$("fbc").value,a=/apiKey\s*:\s*["']([^"']+)["']/.exec(v),q=/projectId\s*:\s*["']([^"']+)["']/.exec(v);
+if(!a||!q){toast("apiKey atau projectId tidak ditemukan");return}FB.apiKey=a[1];FB.pid=q[1];fbSave();vSet();toast("Konfigurasi disimpan")}
+async function fbIn(){var e=$("fbe").value.trim(),p=$("fbp").value;if(!e||!p){toast("Isi email dan kata sandi");return}
+toast("Masuk…");try{await fbLogin(e,p);vSet();toast("Berhasil masuk");syncNow(true)}catch(x){toast(errMsg(x))}}
+function fbOut(){FB.rt="";FB.idt="";FB.exp=0;fbSave();cflR=null;cflShow();setSt("");vSet();toast("Sudah keluar. Data di perangkat ini tetap ada")}
+function fbForget(){FB={};fbSave();vSet()}
+function syncCard(){var ok=fbOn(),has=FB.apiKey&&FB.pid,s='<div class="card"><h2>Sinkronisasi HP dan laptop</h2>';
+if(!has)s+='<p class="hint" style="margin:0 0 6px">Langkah awal: tempel konfigurasi web dari Firebase (bagian firebaseConfig).</p><textarea id="fbc" style="min-height:140px" placeholder="const firebaseConfig = {&#10;  apiKey: &quot;...&quot;,&#10;  projectId: &quot;...&quot;,&#10;  ...&#10;};"></textarea><div class="btns"><button class="btn" onclick="fbCfg()">Simpan konfigurasi</button></div>';
+else if(!ok)s+='<p class="hint" style="margin:0 0 6px">Proyek: '+esc(FB.pid)+'. Masuk dengan akun yang kamu buat di Firebase.</p><label>Email</label><input id="fbe" type="email" autocomplete="username" value="'+esc(FB.email||"")+'"><label>Kata sandi</label><input id="fbp" type="password" autocomplete="current-password"><div class="btns"><button class="btn" onclick="fbIn()">Masuk</button><button class="btn alt" onclick="fbForget()">Ganti proyek</button></div>';
+else s+='<p style="margin:0 0 6px">Masuk sebagai <b>'+esc(FB.email||"")+'</b></p><p class="hint" style="margin:0 0 6px">Status: <span id="sst">'+esc(syncStat||"Belum sinkron")+'</span></p><div class="btns"><button class="btn" onclick="syncNow(true)">☁️ Sinkron sekarang</button><button class="btn alt" onclick="fbOut()">Keluar</button></div><p class="hint">Data tersimpan di perangkat dan di server Google. Tema warna dan mode tampilan tidak ikut disinkronkan. Tetap kirim cadangan ke Telegram sesekali.</p>';
+return s+"</div>"}
 var rsArm=false;
 function restore(){var v=$("bk").value.trim();if(!v){toast("Tempel kode dulu");return}if(!rsArm){rsArm=true;$("rs").textContent="Yakin? Tap lagi";setTimeout(function(){rsArm=false;if($("rs"))$("rs").textContent="Pulihkan"},3000);return}
 rsArm=false;try{var o=JSON.parse(unpack(v));if(!Array.isArray(o.tx))throw 0;db=Object.assign({tx:[],open:0,ust:{},ov:{},name:db.name,loc:db.loc},o);save();render();toast("Data dipulihkan ✓")}catch(e){toast("Kode tidak valid")}}
 
 applyTema();render();
+setTimeout(function(){if(fbOn())syncNow(false)},500);
+addEventListener("online",function(){syncNow(false)});
+document.addEventListener("visibilitychange",function(){if(document.visibilityState==="visible")syncNow(false)});
 try{if("serviceWorker" in navigator&&/^https?:$/.test(location.protocol))navigator.serviceWorker.register("sw.js").catch(function(){})}catch(e){}
 </script>
 </body>
